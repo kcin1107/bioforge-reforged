@@ -6,7 +6,7 @@
 
 Built from a later commit with the same game code as the other downloads, plus:
 
-- High-Resolution Art (2x or 4x), as on the Mac. The first game offers to build it, and F1 > High-Resolution Art chooses Off, 2x or 4x. It is built on the graphics card (DirectML, any DirectX 12 card) from your game files with Venomalia's HDcube model, included with the author's permission, while you play: about 45 minutes on a GeForce GTX 1070. The zip carries ONNX Runtime, DirectML and the model, about 100 MB in all.
+- High-Resolution Art (2x or 4x), as on the Mac. The first game offers to build it, and F1 > High-Resolution Art chooses Off, 2x or 4x. It is built on the graphics card (DirectML, any DirectX 12 card) from your game files with Venomalia's HDcube model while you play: about 45 minutes on a GeForce GTX 1070. The zip carries ONNX Runtime, DirectML and the model, about 100 MB in all.
 - Fixed: switching Aspect Ratio in F1 no longer makes the window smaller each time (also in the Linux code, not in its AppImages yet).
 - Paths in messages and logs use backslashes.
 
@@ -18,7 +18,7 @@ Built from a later commit with the same game code as the other downloads, plus:
 - The PIMM screens (inventory, diagnostics, journal), monitors with live camera feeds, and the original options dialog with nine save slots.
 - Autosaves on each level change (the newest five; File > Open Autosave…).
 - Game > Language: English, German or French voices and text, from the translations in your game files.
-- Readable Text and High-Resolution Art (2x or 4x), both optional and off by default. The art is built on your Mac from your game files, with Venomalia's HDcube model (included with the author's permission).
+- Readable Text and High-Resolution Art (2x or 4x), both optional and off by default. The art is built on your Mac from your game files, with Venomalia's HDcube model.
 - Help > BioForge Help and Help > Report a Bug…, which writes a zip you attach yourself. Nothing is sent anywhere.
 - [PLAYER_GUIDE.md](PLAYER_GUIDE.md) and [KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md).
 - A preview for Windows, Linux and the Steam Deck: a smaller app on SDL3 with the same game, keys, controllers and saves, packaged as a Windows zip and a Linux AppImage. General MIDI there needs your own SoundFont (.sf2); without one it plays the AdLib music. See the player guide.

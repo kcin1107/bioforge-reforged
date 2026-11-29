@@ -61,7 +61,7 @@ Press P for the main screen, or I, D or J for a page. Use the mouse or trackpad 
 ## Options
 
 - View > Readable Text: more space between letters, a shadow and brighter colours on monitors and in dialogs. Off by default.
-- View > High-Resolution Art: Off, 2x or 4x. It is optional and off by default. The app builds the art on your Mac from your own game files; it is not downloaded. The first time takes about 11 to 12 minutes on an M4 Pro, and you can play while it builds. It uses Venomalia's HDcube model, included with the author's permission; a copy built without the model can't build art.
+- View > High-Resolution Art: Off, 2x or 4x. It is optional and off by default. The app builds the art on your Mac from your own game files; it is not downloaded. The first time takes about 11 to 12 minutes on an M4 Pro, and you can play while it builds. It uses Venomalia's HDcube model; a copy built without the model can't build art.
 - Game > Language: English, Deutsch or Français, for the voices and all text, as in the original's German and French versions. Your GOG copy already contains all three. It changes at once; the intro movie follows on the next new game.
 - View > Correct Aspect Ratio, Game > Mute (⌥⌘M), Game > Music Device (General MIDI or the original AdLib music).
 

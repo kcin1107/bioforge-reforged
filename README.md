@@ -54,7 +54,7 @@ The game starts in its original 320×200 picture. Two options in the View menu (
 either one can be switched off again at any time.
 
 High-Resolution Art redraws the rooms, figures and monitor pictures at 2x or 4x. The app builds this art itself from your own
-game files with [HDcube](https://github.com/Venomalia/HDcube), an upscaling model by Venomalia, used here with permission.
+game files with [HDcube](https://github.com/Venomalia/HDcube), an upscaling model by Venomalia.
 Nothing is uploaded and no art is shipped. The model only serves as a guide: every new pixel takes a colour that already sat
 next to it in the original, so the result stays pixel art in the game's 256 colours. On an M4 Pro Mac the 4x pack takes
 about 12 minutes to build. On Windows it runs on the graphics card (DirectX 12) and took 44 minutes on a GeForce GTX 1070. The
@@ -119,8 +119,8 @@ distance-haze table and never uses it, so the port has no haze either.
 
 ## Credits
 
-BioForge was made by Origin Systems and published by Electronic Arts in 1995. Venomalia made the HDcube model and allowed its
-use here. The Windows and Linux app runs on [SDL3](https://www.libsdl.org/) and plays General MIDI through
+BioForge was made by Origin Systems and published by Electronic Arts in 1995. [HDcube](https://github.com/Venomalia/HDcube), the model
+behind the High-Resolution Art, is by Venomalia. The Windows and Linux app runs on [SDL3](https://www.libsdl.org/) and plays General MIDI through
 [TinySoundFont](https://github.com/schellingb/TinySoundFont). The full list of third-party software and licences ships with
 each download in `NOTICES.txt` ([native/package/NOTICES.txt](native/package/NOTICES.txt)).
 
