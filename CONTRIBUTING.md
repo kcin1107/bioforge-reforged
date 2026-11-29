@@ -44,7 +44,7 @@ cd native && BIOFORGE_DATA=/path/to/Bioforge swift test
 ```
 
 Changes to game logic also run the playthrough checks: `re/tools/run_seeds.py --seeds 26` (24 of 27 streams or more finish the game)
-and `re/tools/save_resume_check.py`, with and without `--control`. README.md has the setup.
+and `re/tools/save_resume_check.py`, with and without `--control`. docs/testing.md has the setup.
 
 ## Licence
 

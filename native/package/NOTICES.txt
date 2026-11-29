@@ -22,8 +22,21 @@ TinySoundFont (built into the program: the General MIDI synth)
     Copyright (C) 2017-2025 Bernhard Schelling, based on SFZero, Copyright (C) 2012 Steve Folta.
     MIT licence: licenses/TinySoundFont.txt
 
+miniz (built into the program on Windows and Linux: the High-Resolution Art packs' compression)
+    Copyright 2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC.
+    MIT licence (in the source repository, native/Sources/CMiniz/LICENSE)
+
 Windows only: the Microsoft Visual C++ runtime (vcruntime140*.dll, msvcp140*.dll),
 when present, is redistributed under the Microsoft Visual Studio licence terms for
 distributable code.
 
-No game data, and no High-Resolution Art model, is included.
+Windows only, for High-Resolution Art:
+    ONNX Runtime 1.24.4 (onnxruntime.dll), Copyright (c) Microsoft Corporation.
+    MIT licence: licenses/ONNXRuntime.txt, third-party notices: licenses/ONNXRuntime-ThirdPartyNotices.txt
+    DirectML 1.15.4 (DirectML.dll), Copyright (c) Microsoft Corporation.
+    Microsoft Software License Terms (redistributable in games for Windows and Xbox): licenses/DirectML.txt,
+    third-party notices: licenses/DirectML-ThirdPartyNotices.txt
+    HDcube (HDCube.onnx: 4x_HDCube_200k by Venomalia, converted to ONNX with the author's permission).
+    HDcube Model License: HDcube-LICENSE.txt next to it.
+
+No game data is included. The Linux package has no High-Resolution Art model.

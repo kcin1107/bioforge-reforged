@@ -2,6 +2,17 @@
 // DOS names are upper case; lookups are case-insensitive, per path component.
 import Foundation
 
+extension URL {
+    /// The path as the system writes it, for messages and logs: Foundation's `path` uses '/' on Windows too, so there it gets backslashes.
+    public var displayPath: String {
+        #if os(Windows)
+        path.replacingOccurrences(of: "/", with: "\\")
+        #else
+        path
+        #endif
+    }
+}
+
 public struct GameFolder: Sendable {
     public let url: URL
     public init(_ url: URL) { self.url = url }
@@ -34,7 +45,7 @@ public struct GameFolder: Sendable {
     }
 
     public func read(_ path: String) throws -> [UInt8] {
-        guard let u = resolve(path) else { throw FormatError("\(path) not found in \(url.path)") }
+        guard let u = resolve(path) else { throw FormatError("\(path) not found in \(url.displayPath)") }
         return [UInt8](try Data(contentsOf: u))
     }
 

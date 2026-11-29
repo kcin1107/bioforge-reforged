@@ -34,7 +34,6 @@ import Foundation
         }
     }
 
-    #if canImport(Darwin)
     @Test func packFramesReplaceTheirPiece() throws {
         let g = try requireGame()
         let c = try Compositor(room: CAMFile(data: g.read("ROOMS/CE11.CAM")))
@@ -46,8 +45,8 @@ import Foundation
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let w = 2 * f.width, h = 2 * f.height
         let body = [UInt8](repeating: 0x42, count: w * h) + (0..<(w * h)).map { UInt8($0 % w < w / 2 ? 1 : 0) }      // left half opaque
-        let packed = try (Data(body) as NSData).compressed(using: .zlib) as Data
-        try (Data("BFX2".utf8) + Data([UInt8(w & 0xff), UInt8(w >> 8), UInt8(h & 0xff), UInt8(h >> 8)]) + packed).write(to: file)
+        let v3 = try PixelPackBuilder.encode(width: w, height: h, pixels: Array(body[..<(w * h)]), mask: Array(body[(w * h)...]))
+        try (Data("BFX2".utf8) + v3.dropFirst(4)).write(to: file)                       // an old-style file: the same body under 'BFX2'
         let frame = try #require(HiResPack.decode(try Data(contentsOf: file)))
         #expect(frame.width == w && frame.pixels == Array(body[..<(w * h)]))
         let only = HiResFrame(cels: [cels[0]], pack: HiResPack(root: dir, scale: 2))
@@ -58,7 +57,6 @@ import Foundation
             #expect(only.pixels[only.width - 1] == 0)
         }
     }
-    #endif
 
     /// RUMBLE moves an enlarged picture exactly as it moves the original.
     @Test func shiftMatchesTheOriginalEnlarged() {

@@ -4,6 +4,9 @@
 // palette indices, so the app shows it through the same palette as the 320x200 picture and gamma, CHANGEPALETTE and FADE apply unchanged.
 // Presentation only: it reads the World and never changes it; the indexed renderer and its oracles are untouched.
 import Foundation
+#if !canImport(Darwin)
+import CMiniz          // raw DEFLATE off Apple platforms
+#endif
 
 /// A MESH texture for one frame of animation. `pixels` are palette indices; 255 is transparent, as in the indexed renderer.
 public struct HDTexture: Sendable {
@@ -24,6 +27,22 @@ public enum HDArt {
         var h: UInt32 = 0x811c9dc5
         for b in pixels { h = (h ^ UInt32(b)) &* 0x01000193 }
         return h
+    }
+
+    /// Windows' device names: no file can have one as its name, whatever the extension (room CTR8 has an entry named CON).
+    static let deviceNames = Set(["CON", "PRN", "AUX", "NUL"] + (1...9).flatMap { ["COM\($0)", "LPT\($0)"] })
+
+    /// A frame's file in the pack, "rooms/CE11/CE11.0" -> "rooms/CE11/CE11.0.frm". On Windows a name Windows keeps for a device gets a
+    /// leading underscore ("rooms/CTR8/_CON.0.frm"); elsewhere the path is unchanged, so the Mac's packs stay as they were.
+    public static func file(_ rel: String) -> String {
+        #if os(Windows)
+        return rel.split(separator: "/", omittingEmptySubsequences: false).map { part in
+            let stem = part.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false).first.map { $0.uppercased() } ?? ""
+            return deviceNames.contains(stem) ? "_" + part : String(part)
+        }.joined(separator: "/") + ".frm"
+        #else
+        return rel + ".frm"
+        #endif
     }
 }
 
@@ -46,14 +65,18 @@ public final class HiResPack: @unchecked Sendable {
         let a = [UInt8](raw)
         return CAMFrame(width: w, height: h, hotX: 0, hotY: 0, pixels: Array(a[..<(w * h)]), mask: Array(a[(w * h)...]))
         #else
-        return nil
+        var a = [UInt8](repeating: 0, count: 2 * w * h)
+        let body = [UInt8](data.dropFirst(8))
+        let n = body.withUnsafeBytes { src in a.withUnsafeMutableBytes { bf_inflate_raw(src.baseAddress, src.count, $0.baseAddress, $0.count) } }
+        guard n == 2 * w * h else { return nil }
+        return CAMFrame(width: w, height: h, hotX: 0, hotY: 0, pixels: Array(a[..<(w * h)]), mask: Array(a[(w * h)...]))
         #endif
     }
 
     func frame(_ path: String) -> CAMFrame? {
         lock.lock(); defer { lock.unlock() }
         if let f = cache[path] { return f }
-        let f = (try? Data(contentsOf: root.appendingPathComponent(path + ".frm"))).flatMap(Self.decode)
+        let f = (try? Data(contentsOf: root.appendingPathComponent(HDArt.file(path)))).flatMap(Self.decode)
         cache[path] = f
         return f
     }

@@ -12,15 +12,32 @@ formats, engine functions, semantics). Last updated 2026-11-20.
   monitors, the options dialog with nine `GAMEn.IM1` slots, autosaves, Game > Language, Readable Text, High-Resolution Art, Report a Bug).
   The scripted full run reaches the end in both ports. Medium and Hard are audited (every difficulty use is ported) and not part
   of the beta; the scripted run plays them with `--difficulty` and finishes Medium on 1 of 27 streams, Hard on none.
-- **Windows and Linux** (ROADMAP "Windows and Linux (Steam Deck)"): phases 1, 2 and 4 are ticked; phase 3 waits only on the Windows run
-  on the user's PC. The Linux AppImages build and pass headless smoke runs in containers. Nothing has been run by hand on Windows or a
-  Steam Deck, and nothing is published.
+- **Windows and Linux** (ROADMAP "Windows and Linux (Steam Deck)"): phases 1, 2 and 4 are ticked; phase 3 ran on the user's PC on
+  2026-11-22 (build, tests, smoke, package; the hand checks are in progress), and High-Resolution Art now builds on Windows (below).
+  The Linux AppImages build and pass headless smoke runs in containers. The AppImages are published with v0.1.0, and the Windows zip joined them on 2026-11-22 (with the user's OK, before the hand checks of the zip finished).
 - **Gates** (latest): `run_tests.py` OK; `swift test` OK; seeds 25/27; saves 29/29; control 29/29. Playthrough gates run only for
-  game-logic changes (the commands are in README and CLAUDE.md).
-- **What waits on the user:** a playthrough to the end in the Mac app (ROADMAP milestone 7), then the bugs it finds; notarization of
-  the Mac build (blocked on Apple's updated developer agreement); running `native/WINDOWS_CHECK.md` on a Windows PC.
-- **Next:** ROADMAP milestones 7 and 8 for the beta (the playthrough and notarization), then "Bugs to fix later" there.
+  game-logic changes (the commands are in `docs/testing.md` and CLAUDE.md).
+- **What waits on the user:** a playthrough to the end in the Mac app (ROADMAP milestone 7), then the bugs it finds; running
+  `native/WINDOWS_CHECK.md` on a Windows PC (its "Order of work" runs from setup to the zip on the v0.1.0 release).
+- **Next:** the Windows run, then ROADMAP milestone 7 (the playthrough) for the beta, then "Bugs to fix later" there.
   Later wishes (a controller on more screens, other platforms' polish) stay behind a faithful port.
+
+## Windows 2026-11-22: the PC run, Windows tests, High-Resolution Art
+
+- **PC run** (Windows 10, Swift 6.4.2, SDL 3.4.20, GTX 1070; native/WINDOWS_CHECK.md): `swift build` passed after one fix (C enums are
+  Int32 under MSVC: `numericCast` in the shell, #192). `swift test`: Core 688, Host 118, SDL 36, all pass; smoke `frame 50e055142d28b295`,
+  as on the Mac and Linux. Optimized (`-Xswiftc -O`; `swift test -c release` finds no tests on Windows): all suites, SAVE_FUZZ=2000,
+  MONKEY=1 (1200 trials, no soft lock) and FULL_RUN_PERF (mean 1.25 ms per tick, the 17 slow ticks are level loads) pass.
+- **Windows tests** (#193): BioForgeWindowsTests on Windows' own drivers (Direct3D 11 picture exact away from pixel edges, 4:3, full screen;
+  WASAPI streams at real time; opt-in SendInput keys), paths in messages with backslashes (`URL.displayPath`), package checks. A hand check
+  found the window shrinking with each Aspect Ratio switch (fixed: the width is kept, #194).
+- **High-Resolution Art on Windows** (this change, decided with the user: Windows only, ships in the zip, same offer and F1 row as the
+  Mac's menu): HDcube converted to ONNX (`re/tools/convert_onnx.py`; ORT CPU matches PyTorch within 7.5e-6), run by ONNX Runtime 1.24.4
+  on DirectML 1.15.4 (`OnnxUpscaler`, both DLLs loaded by full path: System32 has 2019/2020 copies), packs compressed with miniz off
+  Apple platforms. Measured on the GTX 1070: a whole 4x pack (6172 frames) in 44.4 min, 1.5 GB private memory, steady; DirectML vs CPU
+  within 0.00024 of 255. Room CTR8 has an entry named CON, which Windows can't use as a file name: `HDArt.file` stores it as `_CON.0.frm`
+  on Windows only (the Python reference likewise; it had silently lost that frame there).
+- Not done: Linux and Steam Deck art (ROADMAP "Windows and Linux" 5); the hand checks of the art and of the zip; the zip on the release.
 
 ## Fix 2026-11-21: an idle requested in a walk starts in the next one (the zero-g height)
 

@@ -20,13 +20,6 @@ final class ShapeRecorder: Upscaler, @unchecked Sendable {
     }
 }
 
-/// The packs' DEFLATE codec is Apple Foundation's; elsewhere packs are not built or read yet.
-#if canImport(Darwin)
-let packCodec = true
-#else
-let packCodec = false
-#endif
-
 @Suite struct PixelPackTests {
 
     @Test func bucketRoundsUpToThirtyTwoWithinTheLimit() {
@@ -51,10 +44,41 @@ let packCodec = false
         }
     }
 
-    @Test(.enabled(if: packCodec, "High-Resolution Art packs need macOS")) func encodeDecodeRoundTrip() throws {
+    @Test func encodeDecodeRoundTrip() throws {
         let px = (0..<(6 * 4)).map { UInt8($0 * 7 % 256) }, mask = (0..<(6 * 4)).map { UInt8($0 % 3 == 0 ? 0 : 1) }
         let f = try #require(HiResPack.decode(PixelPackBuilder.encode(width: 6, height: 4, pixels: px, mask: mask)))
         #expect(f.width == 6 && f.height == 4 && f.pixels == px && f.mask == mask)
+    }
+
+    /// A frame written by re/tools/pixel_pack.py (zlib, wbits -15): the same raw DEFLATE as Apple's .zlib and miniz.
+    @Test func decodeReadsPythonFrame() throws {
+        let url = try #require(Bundle.module.url(forResource: "python_frame", withExtension: "frm"))
+        let f = try #require(HiResPack.decode(try Data(contentsOf: url)))
+        let n = 24 * 16
+        let pixels: [UInt8] = (0..<n).map { i in UInt8(i * 7 % 256) }
+        let mask: [UInt8] = (0..<n).map { i in i % 3 == 0 ? 0 : 1 }
+        #expect(f.width == 24 && f.height == 16)
+        #expect(f.pixels == pixels)
+        #expect(f.mask == mask)
+    }
+
+    @Test func packFilesAvoidWindowsDeviceNames() {
+        #expect(HDArt.file("rooms/CE11/CE11.0") == "rooms/CE11/CE11.0.frm")
+        #expect(HDArt.file("rooms/CTR8/CONSOLE.0") == "rooms/CTR8/CONSOLE.0.frm")
+        #if os(Windows)
+        #expect(HDArt.file("rooms/CTR8/CON.0") == "rooms/CTR8/_CON.0.frm")
+        #expect(HDArt.file("monitors/LPT1/lpt1.2") == "monitors/_LPT1/_lpt1.2.frm")
+        #else
+        #expect(HDArt.file("rooms/CTR8/CON.0") == "rooms/CTR8/CON.0.frm")      // the Mac's packs keep their names
+        #endif
+    }
+
+    @Test func aCorruptOrTruncatedFrameIsNil() throws {
+        let good = try PixelPackBuilder.encode(width: 6, height: 4, pixels: [UInt8](repeating: 3, count: 24), mask: [UInt8](repeating: 1, count: 24))
+        #expect(HiResPack.decode(good.dropLast(3)) == nil)
+        #expect(HiResPack.decode(good.prefix(8) + Data(repeating: 0xff, count: 20)) == nil)
+        let bigger = Data("BFX3".utf8) + Data([7, 0, 4, 0]) + good.dropFirst(8)          // the header says 7x4: the data is too short
+        #expect(HiResPack.decode(bigger) == nil)
     }
 
     @Test func scale2xSmoothsStaircasesOnly() {
@@ -67,7 +91,7 @@ let packCodec = false
         #expect(PixelPackBuilder.scale2x(lone, width: 3, height: 3) == enlarged(lone, 3, 3), "a lone pixel stays")
     }
 
-    @Test(.enabled(if: packCodec, "High-Resolution Art packs need macOS")) func decodeReadsBFX2AndBFX3() throws {
+    @Test func decodeReadsBFX2AndBFX3() throws {
         let px = [UInt8](repeating: 7, count: 6), mask = [UInt8](repeating: 1, count: 6)
         let v3 = try PixelPackBuilder.encode(width: 3, height: 2, pixels: px, mask: mask)
         #expect(v3.prefix(4) == Data("BFX3".utf8))
@@ -83,8 +107,20 @@ let packCodec = false
     }
 }
 
-@Suite(.enabled(if: game != nil, "BIOFORGE_DATA is not set; point it at the BioForge game folder"), .enabled(if: packCodec, "High-Resolution Art packs need macOS"))
+@Suite(.enabled(if: game != nil, "BIOFORGE_DATA is not set; point it at the BioForge game folder"))
 struct PixelPackBuildTests {
+    /// Room CTR8 has an entry named CON, which Windows can't use as a file name: the build writes it under HDArt.file's name and the pack reads it back.
+    @Test func aRoomWithADeviceNamedEntryBuildsAndReads() throws {
+        let g = try requireGame()
+        let root = PixelPackTests.tempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try PixelPackBuilder(game: g, root: root, factor: 2, upscaler: NearestUpscaler(), rooms: ["CTR8"], monitors: [], textureLimit: 0)
+            .run(isCancelled: { false }, progress: { _ in }, roomDone: { _ in })
+        #expect(PixelPackBuilder.isComplete(root: root))
+        let frame = try #require(HiResPack(root: root, scale: 2).frame("rooms/CTR8/CON.0"))
+        #expect(frame.width > 0 && frame.mask.contains(1))
+    }
+
     @Test func buildsResumesAndMarksComplete() throws {
         let g = try requireGame()
         let root = PixelPackTests.tempDir()
@@ -133,7 +169,7 @@ struct PixelPackBuildTests {
     }
 }
 
-@Suite(.enabled(if: game != nil, "BIOFORGE_DATA is not set; point it at the BioForge game folder"), .enabled(if: packCodec, "High-Resolution Art packs need macOS"))
+@Suite(.enabled(if: game != nil, "BIOFORGE_DATA is not set; point it at the BioForge game folder"))
 struct PixelPackMonitorTests {
     static func builder(_ g: GameFolder, _ root: URL, monitors: [String]) -> PixelPackBuilder {
         PixelPackBuilder(game: g, root: root, factor: 2, upscaler: NearestUpscaler(), rooms: [], monitors: monitors, textureLimit: 0)
@@ -218,7 +254,9 @@ struct PixelPackMonitorTests {
         for s in rec.shapes { #expect(widths.contains(s[0]) && heights.contains(s[1]), Comment(rawValue: "\(s[0])x\(s[1])")) }
     }
 
-    /// Above the memory limit the build stops before its next frame.
+    /// Above the memory limit the build stops before its next frame. The guard reads the footprint on Apple platforms only, where Core ML
+    /// once leaked tens of GB (PixelPack.swift footprint()); elsewhere it is 0 and the limit never trips.
+    #if canImport(Darwin)
     @Test func memoryGuardStopsTheBuild() throws {
         let g = try requireGame()
         let root = PixelPackTests.tempDir()
@@ -227,6 +265,7 @@ struct PixelPackMonitorTests {
         #expect(throws: FormatError.self) { try b.run(isCancelled: { false }, progress: { _ in }, roomDone: { _ in }) }
         #expect(!FileManager.default.fileExists(atPath: root.path))
     }
+    #endif
 
     /// A pack finished before the monitor pass (an empty marker) is offered again, and a run builds only what it lacks.
     @Test func oldMarkerCountsAsIncomplete() throws {

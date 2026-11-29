@@ -42,8 +42,8 @@ struct Rig {
 extension SDLShell {
     func push(key usage: Int, down: Bool, mod: UInt16 = 0) {
         var e = SDL_Event()
-        e.type = (down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP).rawValue
-        e.key.scancode = SDL_Scancode(rawValue: UInt32(usage))
+        e.type = numericCast((down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP).rawValue)
+        e.key.scancode = SDL_Scancode(rawValue: numericCast(usage))
         e.key.mod = mod
         SDL_PushEvent(&e)
         pumpEvents()
@@ -53,7 +53,7 @@ extension SDLShell {
     func push(mouse type: SDL_EventType, game: (x: Int, y: Int)? = nil, window: (x: Float, y: Float)? = nil, button: UInt8 = 1) {
         let p = window ?? game.flatMap { windowPoint(game: $0.x, $0.y) }.map { (x: $0.x, y: $0.y) } ?? (x: 0, y: 0)
         var e = SDL_Event()
-        e.type = type.rawValue
+        e.type = numericCast(type.rawValue)
         if type == SDL_EVENT_MOUSE_MOTION { e.motion.x = p.x; e.motion.y = p.y } else { e.button.x = p.x; e.button.y = p.y; e.button.button = button }
         SDL_PushEvent(&e)
         pumpEvents()
@@ -61,7 +61,7 @@ extension SDLShell {
 
     func push(window type: SDL_EventType) {
         var e = SDL_Event()
-        e.type = type.rawValue
+        e.type = numericCast(type.rawValue)
         SDL_PushEvent(&e)
         pumpEvents()
     }

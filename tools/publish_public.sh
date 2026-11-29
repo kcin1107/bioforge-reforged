@@ -44,15 +44,16 @@ hits=0
 report() { echo "LEAK ($1):"; sed 's/^/  /'; hits=1; }
 scan() {  # scan <label> <regex> [dir to skip]: matching lines of text files, names of binary files
     local out skip="^${3:-/}"
-    out=$(cd "$SNAP" && LC_ALL=C grep -rnIE -e "$2" . | grep -v "$skip" || true)
+    out=$(cd "$SNAP" && LC_ALL=C grep -rnIE -e "$2" . | grep -vE "$skip" || true)
     [[ -z $out ]] || report "$1" <<<"$out"
-    out=$(cd "$SNAP" && LC_ALL=C grep -rlE -e "$2" . | grep -v "$skip" | while read -r f; do
+    out=$(cd "$SNAP" && LC_ALL=C grep -rlE -e "$2" . | grep -vE "$skip" | while read -r f; do
         LC_ALL=C grep -qI . "$f" || echo "$f (binary)"; done || true)
     [[ -z $out ]] || report "$1" <<<"$out"
 }
 scan "home path" '/[U]sers/'  # bracket so this line does not match itself
-# Third-party license texts keep their authors' addresses verbatim.
-scan "e-mail address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' ./native/package/licenses/
+# Third-party license texts and vendored sources keep their authors' addresses verbatim (the Windows package's ONNX Runtime and DirectML
+# notices, miniz).
+scan "e-mail address" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' './native/(package/(windows/)?licenses|Sources/CMiniz)/'
 out=$(cd "$SNAP" && find . -type f | grep -iE '\.(iff|cam|smk|flc|exe|wav|im1)$' || true)
 [[ -z $out ]] || report "game file" <<<"$out"
 out=$(cd "$SNAP" && find . -path './re/decomp*' || true)

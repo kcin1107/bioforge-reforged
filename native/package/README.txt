@@ -23,9 +23,17 @@ BIOFORGE_DATA=/path/to/Bioforge %command%).
 Playing
 -------
 F1 opens the settings: full screen, aspect ratio, music, language, readable text,
-and the keys and controller buttons. F11 or Alt+Enter switches full screen.
+High-Resolution Art (Windows), and the keys and controller buttons. F11 or Alt+Enter switches full screen.
 Controllers (Xbox, PlayStation, Steam Deck) work without setup. The player guide
 (PLAYER_GUIDE.md in the source) lists the controls.
+
+High-Resolution Art (Windows)
+-----------------------------
+The first game offers to repaint the rooms and characters at 2x or 4x from your own
+game files; later, F1 > High-Resolution Art chooses Off, 2x or 4x. It is built once,
+on your graphics card (any DirectX 12 card), while you play: the window title shows
+how far it is. It uses Venomalia's HDcube model (HDCube.onnx, included with the
+author's permission; HDcube-LICENSE.txt). The Linux and Steam Deck app has none.
 
 General MIDI music
 ------------------

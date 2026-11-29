@@ -102,8 +102,8 @@ final class SDLAudio: HostAudio {
         soundFontTried = true
         let text: String
         if let soundFont {
-            if let presets = (try? Data(contentsOf: soundFont)).flatMap({ gm.load($0) }) { text = "General MIDI: SoundFont \(soundFont.path) (\(presets) presets)" }
-            else { text = "General MIDI: \(soundFont.path) is not a SoundFont 2 file, playing AdLib" }
+            if let presets = (try? Data(contentsOf: soundFont)).flatMap({ gm.load($0) }) { text = "General MIDI: SoundFont \(soundFont.displayPath) (\(presets) presets)" }
+            else { text = "General MIDI: \(soundFont.displayPath) is not a SoundFont 2 file, playing AdLib" }
         } else {
             text = "General MIDI: no SoundFont (.sf2) found, playing AdLib; \(soundFontHelp)"
         }

@@ -18,7 +18,7 @@ public final class FileSettingsStore: SettingsStore, @unchecked Sendable {
             stored = try JSONDecoder().decode([String: JSONValue].self, from: data)
             for (key, value) in stored { memory.set(value.native, forKey: key) }
         } catch {
-            log?.error("settings", "Ignoring unreadable \(file.path): \(error)")
+            log?.error("settings", "Ignoring unreadable \(file.displayPath):\(error)")
         }
     }
 
@@ -47,7 +47,7 @@ public final class FileSettingsStore: SettingsStore, @unchecked Sendable {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try encoder.encode(stored).write(to: file, options: .atomic)
         } catch {
-            log?.error("settings", "Could not write \(file.path): \(error)")
+            log?.error("settings", "Could not write \(file.displayPath):\(error)")
         }
     }
 }

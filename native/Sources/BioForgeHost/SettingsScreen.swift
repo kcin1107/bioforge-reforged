@@ -15,10 +15,24 @@ public protocol SettingsScreenHost: AnyObject {
     var muted: Bool { get set }
     var language: String { get set }              // "E", "G" or "F"
     var readableText: Bool { get set }
+    /// High-Resolution Art: 0 (off), 2 or 4; nil hides the row (a shell that can't build art). Choosing a scale without art builds it.
+    var artScale: Int? { get set }
+    /// The art being built now (its row then says so, and Return stops it), and the prompt line's text while the cursor is on the row.
+    var artBuilding: Bool { get }
+    var artNote: String? { get }
+    func stopArtBuild()
     var keyBindings: KeyBindings { get set }
     var padBindings: PadBindings { get set }
     func keyName(_ usage: UInt16) -> String
     func padLabel(_ b: PadButton) -> String
+}
+
+/// A host without High-Resolution Art: no row.
+extension SettingsScreenHost {
+    public var artScale: Int? { get { nil } set {} }
+    public var artBuilding: Bool { false }
+    public var artNote: String? { nil }
+    public func stopArtBuild() {}
 }
 
 @MainActor
@@ -46,7 +60,12 @@ public final class SettingsScreen {
 
     static let languages = ["E", "G", "F"]
     static let languageNames = ["E": "English", "G": "Deutsch", "F": "Français"]
-    static let mainRows = ["Full Screen", "Aspect Ratio", "Music", "Mute", "Language", "Readable Text", "Keyboard Controls…", "Controller…", "Done"]
+    public enum MainRow: String, CaseIterable {
+        case fullScreen = "Full Screen", aspect = "Aspect Ratio", music = "Music", mute = "Mute", language = "Language", readableText = "Readable Text"
+        case art = "High-Resolution Art", keyboard = "Keyboard Controls…", controller = "Controller…", done = "Done"
+    }
+    /// The main page's rows: High-Resolution Art only where the host can build it.
+    public var mainRows: [MainRow] { MainRow.allCases.filter { $0 != .art || host.artScale != nil } }
     /// The controls the controller can rebind: not the eight directions, which are the stick and the D-pad.
     public static let padControls = KeyBindings.controls.filter { !PadBindings.directions.contains($0.id) }
 
@@ -60,7 +79,7 @@ public final class SettingsScreen {
 
     public var rowCount: Int {
         switch page {
-        case .main: Self.mainRows.count
+        case .main: mainRows.count
         case .keys: KeyBindings.controls.count + 2
         case .pad: Self.padControls.count + 2
         }
@@ -94,7 +113,7 @@ public final class SettingsScreen {
         switch a {
         case .up: cursor = (cursor + rowCount - 1) % rowCount; ensureVisible()
         case .down: cursor = (cursor + 1) % rowCount; ensureVisible()
-        case .back: if page == .main { close() } else { go(.main, cursor: page == .keys ? 6 : 7) }
+        case .back: if page == .main { close() } else { backToMain() }
         case .left, .right, .activate, .clear:
             switch page {
             case .main: mainAction(a)
@@ -104,30 +123,37 @@ public final class SettingsScreen {
         }
     }
 
+    /// Back from the keys or controller page, on the row that opened it.
+    private func backToMain() { go(.main, cursor: mainRows.firstIndex(of: page == .keys ? .keyboard : .controller) ?? 0) }
+
     private func mainAction(_ a: Action) {
         guard a != .clear else { return }
         let step = a == .left ? -1 : 1
-        switch cursor {
-        case 0: host.fullScreen.toggle()
-        case 1: host.correctAspect.toggle()
-        case 2:
+        switch mainRows[cursor] {
+        case .fullScreen: host.fullScreen.toggle()
+        case .aspect: host.correctAspect.toggle()
+        case .music:
             let choices: [MusicArrangement?] = [.generalMIDI, .adlib, nil]
             let i = choices.firstIndex { $0 == host.music } ?? 0
             host.music = choices[(i + step + choices.count) % choices.count]
-        case 3: host.muted.toggle()
-        case 4:
+        case .mute: host.muted.toggle()
+        case .language:
             let i = Self.languages.firstIndex(of: host.language) ?? 0
             host.language = Self.languages[(i + step + Self.languages.count) % Self.languages.count]
-        case 5: host.readableText.toggle()
-        case 6: if a == .activate { go(.keys) }
-        case 7: if a == .activate { go(.pad) }
-        default: if a == .activate { close() }
+        case .readableText: host.readableText.toggle()
+        case .art:
+            if host.artBuilding, a == .activate { host.stopArtBuild(); return }
+            let choices = [0, 2, 4], i = choices.firstIndex(of: host.artScale ?? 0) ?? 0
+            host.artScale = choices[(i + step + choices.count) % choices.count]
+        case .keyboard: if a == .activate { go(.keys) }
+        case .controller: if a == .activate { go(.pad) }
+        case .done: if a == .activate { close() }
         }
     }
 
     private func keysAction(_ a: Action) {
         guard let c = control(at: cursor) else {
-            if a == .activate { if cursor == rowCount - 2 { host.keyBindings = KeyBindings() } else { go(.main, cursor: 6) } }
+            if a == .activate { if cursor == rowCount - 2 { host.keyBindings = KeyBindings() } else { backToMain() } }
             return
         }
         switch a {
@@ -144,7 +170,7 @@ public final class SettingsScreen {
 
     private func padAction(_ a: Action) {
         guard let c = control(at: cursor) else {
-            if a == .activate { if cursor == rowCount - 2 { host.padBindings = PadBindings() } else { go(.main, cursor: 7) } }
+            if a == .activate { if cursor == rowCount - 2 { host.padBindings = PadBindings() } else { backToMain() } }
             return
         }
         switch a {
@@ -188,14 +214,15 @@ public final class SettingsScreen {
 
     /// The value shown right of a main row.
     func mainValue(_ row: Int) -> String? {
-        switch row {
-        case 0: onOff(host.fullScreen)
-        case 1: host.correctAspect ? "4:3" : "Square Pixels"
-        case 2: host.music == .generalMIDI ? "General MIDI" : host.music == .adlib ? "AdLib" : "Off"
-        case 3: onOff(host.muted)
-        case 4: Self.languageNames[host.language] ?? host.language
-        case 5: onOff(host.readableText)
-        default: nil
+        switch mainRows[row] {
+        case .fullScreen: onOff(host.fullScreen)
+        case .aspect: host.correctAspect ? "4:3" : "Square Pixels"
+        case .music: host.music == .generalMIDI ? "General MIDI" : host.music == .adlib ? "AdLib" : "Off"
+        case .mute: onOff(host.muted)
+        case .language: Self.languageNames[host.language] ?? host.language
+        case .readableText: onOff(host.readableText)
+        case .art: (host.artScale ?? 0) == 0 ? "Off" : "\(host.artScale ?? 0)x" + (host.artBuilding ? ", building" : "")
+        case .keyboard, .controller, .done: nil
         }
     }
 
@@ -280,7 +307,7 @@ public final class SettingsScreen {
             let c = selected ? bright : normal
             switch page {
             case .main:
-                text(Self.mainRows[row], x: 24, baseline: base, c)
+                text(mainRows[row].rawValue, x: 24, baseline: base, c)
                 if let v = mainValue(row) { right(v, edge: w - 24, baseline: base, c) }
             case .keys:
                 guard let ctl = control(at: row) else { text(row == rowCount - 2 ? "Reset to Defaults" : "Back", x: 12, baseline: base, c); break }
@@ -303,7 +330,8 @@ public final class SettingsScreen {
             case .pad(let id): text("Press a button for \(KeyBindings.control(id)?.title ?? id) - D-pad cancels", x: 12, baseline: promptBase, bright)
             }
         } else if let message { text(message, x: 12, baseline: promptBase, bright) }
-        else if page == .main, cursor == 2, let note = host.musicNote { text(Self.fit(note, w - 24, font), x: 12, baseline: promptBase, normal) }
+        else if page == .main, mainRows[cursor] == .music, let note = host.musicNote { text(Self.fit(note, w - 24, font), x: 12, baseline: promptBase, normal) }
+        else if page == .main, mainRows[cursor] == .art, let note = host.artNote { text(Self.fit(note, w - 24, font), x: 12, baseline: promptBase, normal) }
         text(lastInputWasPad ? "D-pad: choose   A: select   B: back" : "Arrows: choose and change   Enter: select   Esc: back", x: 12, baseline: h - 3, normal)
     }
 }

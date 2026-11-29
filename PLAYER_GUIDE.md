@@ -61,18 +61,18 @@ Press P for the main screen, or I, D or J for a page. Use the mouse or trackpad 
 ## Options
 
 - View > Readable Text: more space between letters, a shadow and brighter colours on monitors and in dialogs. Off by default.
-- View > High-Resolution Art: Off, 2x or 4x. It is optional and off by default. The app builds the art on your Mac from your own game files; it is not downloaded. The first time takes about 11 to 12 minutes on an M4 Pro, and you can play while it builds. It needs an AI model that a shared build may not include, because the model's author has not yet given permission to ship it. Without the model, this option cannot build art.
+- View > High-Resolution Art: Off, 2x or 4x. It is optional and off by default. The app builds the art on your Mac from your own game files; it is not downloaded. The first time takes about 11 to 12 minutes on an M4 Pro, and you can play while it builds. It uses Venomalia's HDcube model, included with the author's permission; a copy built without the model can't build art.
 - Game > Language: English, Deutsch or Français, for the voices and all text, as in the original's German and French versions. Your GOG copy already contains all three. It changes at once; the intro movie follows on the next new game.
 - View > Correct Aspect Ratio, Game > Mute (⌥⌘M), Game > Music Device (General MIDI or the original AdLib music).
 
 ## Windows, Linux and Steam Deck (preview)
 
-There is also a smaller app for Windows and Linux, `BioForgeSDL`. It plays the same game with the same keys, controller buttons and saves (a save file works in either app). It has been checked on Linux, in test containers only; Windows and a real Steam Deck have not been tried yet. No package has been shared publicly yet: these steps are for when one is.
+There is also a smaller app for Windows and Linux, `BioForgeSDL`. It plays the same game with the same keys, controller buttons and saves (a save file works in either app). It has been checked on Linux in test containers, and on Windows on a real PC (Windows 10, automated tests and a High-Resolution Art build; the hand checks are in progress); a real Steam Deck has not been tried yet. The Linux AppImages and the Windows zip (`BioForge-windows-x64.zip`) are on the release page.
 
 ### Windows
 
 1. Unzip `BioForge-…-windows-x64.zip` anywhere, keeping all its files together, and start `BioForgeSDL.exe`.
-2. The program is not signed. Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway.
+2. The program is not signed. Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway. To avoid the question, unblock the zip before you unzip it: right-click it, Properties, tick Unblock, OK. Windows then doesn't treat the unzipped files as downloaded.
 3. The first start asks for your BioForge folder, as on the Mac: pick the folder with `BIOFORGE.EXE` in it, or the top folder of the GOG installation. It is remembered.
 
 ### Linux
@@ -90,10 +90,11 @@ There is also a smaller app for Windows and Linux, `BioForgeSDL`. It plays the s
 
 ### Playing
 
-- F1 opens the settings screen, which takes the place of the Mac's menus: Full Screen, Aspect Ratio, Music (General MIDI, AdLib or Off), Mute, Language, Readable Text, and the keyboard and controller bindings. Use the arrows (or the D-pad), Enter (or A) and Escape (or B). On a controller, the View (Back) button opens it from the game's options dialog.
+- F1 opens the settings screen, which takes the place of the Mac's menus: Full Screen, Aspect Ratio, Music (General MIDI, AdLib or Off), Mute, Language, Readable Text, High-Resolution Art (Windows), and the keyboard and controller bindings. Use the arrows (or the D-pad), Enter (or A) and Escape (or B). On a controller, the View (Back) button opens it from the game's options dialog.
 - F11 or Alt+Enter switches full screen. On a Steam Deck it starts in full screen.
 - General MIDI needs a SoundFont (`.sf2`), which is not included: put one in `~/.local/share/BioForge` (Linux, Steam Deck) or `%APPDATA%\BioForge` (Windows), or next to the program or the AppImage, or set its path as `"SoundFont"` in the settings file. On Linux an installed one is found too (Debian and Ubuntu: `fluid-soundfont-gm`; Arch: `soundfont-fluid`). Without one, General MIDI plays as AdLib and the settings screen says so. `.sf3` files are not read. The synth (TinySoundFont) has no reverb or chorus, so General MIDI may sound drier than on the Mac.
-- There is no High-Resolution Art and no Report a Bug yet.
+- High-Resolution Art (Windows only): the first game offers to build it at 2x or 4x, and F1 > High-Resolution Art chooses Off, 2x or 4x later. It is built on your graphics card from your own game files, with the HDcube model that comes in the zip, and you can play while it builds: the window title shows how far it is, and rooms switch to the new art as they're ready. It takes about 45 minutes on a GeForce GTX 1070 from 2016; newer cards are faster. Return on the row in F1 stops it; choosing the scale again carries on. It needs a DirectX 12 graphics card (about the last ten years of NVIDIA, AMD and Intel). The Linux and Steam Deck app has none.
+- There is no Report a Bug yet.
 - Your files: on Linux and the Steam Deck saves and autosaves are in `~/.local/share/BioForge`, logs in `~/.local/state/BioForge` and the settings in `~/.config/BioForge/settings.json`; on Windows all of them are in `%APPDATA%\BioForge`.
 
 ## Reporting a bug

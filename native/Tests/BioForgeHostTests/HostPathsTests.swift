@@ -1,3 +1,4 @@
+import BioForgeCore
 import Foundation
 import Testing
 @testable import BioForgeHost
@@ -83,3 +84,21 @@ struct HostPathsPlatformTests {
         #expect(HostPaths.windows(env: ["APPDATA": ""]) == nil)
     }
 }
+
+#if os(Windows)
+/// What a Windows player reads: paths in messages and logs with backslashes, as Explorer shows them (Foundation's `path` has '/').
+struct WindowsDisplayPathTests {
+    @Test func appDataPathsShowBackslashes() throws {
+        let p = try #require(HostPaths.windows(env: ["APPDATA": #"C:\Users\Player\AppData\Roaming"#]))
+        #expect(p.support.displayPath == #"C:\Users\Player\AppData\Roaming\BioForge"#)
+        #expect(p.settingsFile.displayPath == #"C:\Users\Player\AppData\Roaming\BioForge\settings.json"#)
+        #expect(p.logFile.displayPath == #"C:\Users\Player\AppData\Roaming\BioForge\Logs\BioForge.log"#)
+        #expect(URL(fileURLWithPath: #"D:\GOG Games\Bioforge"#, isDirectory: true).displayPath == #"D:\GOG Games\Bioforge"#)
+    }
+
+    @Test func aMissingGameFileNamesTheFolderWithBackslashes() throws {
+        let error = try #require(throws: FormatError.self) { try GameFolder(URL(fileURLWithPath: #"C:\No Such Game"#, isDirectory: true)).read("ROOMS/CE11.CAM") }
+        #expect(error.description == #"ROOMS/CE11.CAM not found in C:\No Such Game"#)
+    }
+}
+#endif

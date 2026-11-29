@@ -35,14 +35,14 @@ dsymutil "$bin/BioForgeApp" -o build/BioForge.app.dSYM 2>/dev/null
 # The model for View > High-Resolution Art (4x_HDCube_200k by Venomalia, pinned to a commit and checked), converted to Core ML by
 # re/tools/convert_model.py with BIOFORGE_ML_PYTHON (a Python with torch, spandrel and coremltools). Without it a development build has no
 # model and can't build the art. Its licence allows redistributing the original file only, unmodified; the author, Venomalia, gave
-# permission on 2026-11-21 to ship this converted copy in BioForge (README "High-resolution art"). A signed build must include it: from
+# permission on 2026-11-21 to ship this converted copy in BioForge (docs/hd-art.md). A signed build must include it: from
 # BIOFORGE_ML_PYTHON or, without it, the converted copy already in build/cache.
 model_commit=dbbe8c0fbf348ddf032da8391f367e615e538ca1
 model_sha256=c696eddb2fe313613978c4fe5a10a17e8670d85487e35b304d87fc16df4a7694
 cache=build/cache
 if [ "$identity" != - ] && [ -z "${BIOFORGE_ML_PYTHON:-}" ]; then
     if [ ! -d "$cache/model2/HDCube.mlmodelc" ] || [ ! -f "$cache/HDcube-LICENSE.txt" ]; then
-        echo "A signed build needs the art model: set BIOFORGE_ML_PYTHON (README \"High-resolution art\")" >&2; exit 1
+        echo "A signed build needs the art model: set BIOFORGE_ML_PYTHON (docs/hd-art.md)" >&2; exit 1
     fi
     cp -R "$cache/model2/HDCube.mlmodelc" "$cache/HDcube-LICENSE.txt" "$app/Contents/Resources/"
 elif [ -n "${BIOFORGE_ML_PYTHON:-}" ]; then

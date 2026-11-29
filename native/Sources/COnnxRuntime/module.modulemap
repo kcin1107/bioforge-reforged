@@ -1,0 +1,6 @@
+// ONNX Runtime's C API (1.24.4, MIT, the header vendored unmodified) for OnnxUpscaler on Windows. Nothing is linked: onnxruntime.dll is
+// loaded at run time from the program's folder, and the API is its OrtGetApiBase() function table.
+module COnnxRuntime [system] {
+    header "onnxruntime_c_api.h"
+    export *
+}

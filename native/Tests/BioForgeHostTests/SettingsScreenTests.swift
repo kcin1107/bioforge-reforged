@@ -19,6 +19,23 @@ private final class FakeHost: SettingsScreenHost {
     func padLabel(_ b: PadButton) -> String { b.title }
 }
 
+/// A host that builds High-Resolution Art (the Windows shell).
+@MainActor
+private final class ArtHost: SettingsScreenHost {
+    var sets: [String] = []
+    var fullScreen = false, correctAspect = true, muted = false, readableText = false
+    var music: MusicArrangement? = .adlib
+    var musicNote: String?
+    var language = "E"
+    var keyBindings = KeyBindings(), padBindings = PadBindings()
+    var artScale: Int? = 0 { didSet { sets.append("art \(artScale ?? -1)") } }
+    var artBuilding = false
+    var artNote: String? { artBuilding ? "Building" : nil }
+    func stopArtBuild() { sets.append("stop"); artBuilding = false }
+    func keyName(_ usage: UInt16) -> String { "K\(usage)" }
+    func padLabel(_ b: PadButton) -> String { b.title }
+}
+
 @MainActor
 private func screen(_ host: FakeHost = FakeHost()) -> (SettingsScreen, FakeHost) {
     let s = SettingsScreen(host: host)
@@ -34,7 +51,7 @@ struct SettingsScreenTests {
         let (s, _) = screen()
         #expect(s.isOpen && s.page == .main && s.cursor == 0)
         s.handle(.up)
-        #expect(s.cursor == SettingsScreen.mainRows.count - 1)
+        #expect(s.cursor == s.mainRows.count - 1)
         s.handle(.down)
         #expect(s.cursor == 0)
     }
@@ -72,6 +89,37 @@ struct SettingsScreenTests {
         #expect(!s.isOpen)
         s.open(); s.handle(.back)
         #expect(!s.isOpen)
+    }
+
+    @Test func theArtRowIsOnlyThereWhenTheHostBuildsArt() {
+        #expect(!screen().0.mainRows.contains(.art))
+        let s = SettingsScreen(host: ArtHost())
+        #expect(s.mainRows == [.fullScreen, .aspect, .music, .mute, .language, .readableText, .art, .keyboard, .controller, .done])
+    }
+
+    @Test func theArtRowCyclesOffTwoFourAndStopsABuild() {
+        let h = ArtHost(), s = SettingsScreen(host: h)
+        s.open(); go(s, to: 6)
+        #expect(s.mainValue(6) == "Off")
+        s.handle(.right); #expect(h.artScale == 2 && s.mainValue(6) == "2x")
+        s.handle(.right); #expect(h.artScale == 4)
+        s.handle(.right); #expect(h.artScale == 0)
+        s.handle(.left); #expect(h.artScale == 4)
+        h.artBuilding = true
+        #expect(s.mainValue(6) == "4x, building")
+        s.handle(.activate)
+        #expect(h.sets.last == "stop" && h.artScale == 4)       // Return stops the build and keeps the scale
+        s.handle(.activate); #expect(h.artScale == 0)            // not building: Return changes it like an arrow
+    }
+
+    @Test func withTheArtRowTheKeyboardAndControllerPagesStillComeBackToTheirRows() {
+        let s = SettingsScreen(host: ArtHost())
+        s.open(); go(s, to: 7); s.handle(.activate)
+        #expect(s.page == .keys)
+        s.handle(.back); #expect(s.page == .main && s.cursor == 7)
+        s.handle(.down); s.handle(.activate); #expect(s.page == .pad)
+        s.handle(.back); #expect(s.page == .main && s.cursor == 8)
+        go(s, to: 1); s.handle(.activate); #expect(!s.isOpen)  // Done
     }
 
     @Test func theKeysPageScrollsToTheCursor() {

@@ -347,7 +347,7 @@ public struct SaveState: Sendable {
     public static func load(directory: URL, classNames: ClassNames? = nil) throws -> SaveState {
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
         func rd(_ n: String) throws -> [UInt8] {
-            guard let hit = names.first(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) else { throw FormatError("\(n) not found in \(directory.path)") }
+            guard let hit = names.first(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) else { throw FormatError("\(n) not found in \(directory.displayPath)") }
             return [UInt8](try Data(contentsOf: directory.appendingPathComponent(hit)))
         }
         var levels: [String: LevelIff] = [:]

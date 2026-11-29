@@ -5,6 +5,9 @@ import Foundation
 #if canImport(CoreML)
 import CoreML
 #endif
+#if !canImport(Darwin)
+import CMiniz          // raw DEFLATE for the pack off Apple platforms (Foundation compresses only on Darwin)
+#endif
 
 /// The model's 4x picture of an RGB image: (4 height) x (4 width) x 3 floats in 0...255, clamped.
 public protocol Upscaler: Sendable {
@@ -182,11 +185,15 @@ public struct PixelPackBuilder {
         let packed = try (Data(pixels + mask) as NSData).compressed(using: .zlib) as Data
         return Data("BFX3".utf8) + Data([UInt8(w & 0xff), UInt8(w >> 8), UInt8(h & 0xff), UInt8(h >> 8)]) + packed
         #else
-        throw FormatError("High-Resolution Art packs need macOS")
+        let raw = pixels + mask
+        var n = 0
+        guard let p = raw.withUnsafeBytes({ bf_deflate_raw($0.baseAddress, $0.count, &n) }) else { throw FormatError("a High-Resolution Art frame couldn’t be compressed") }
+        defer { bf_free(p) }
+        return Data("BFX3".utf8) + Data([UInt8(w & 0xff), UInt8(w >> 8), UInt8(h & 0xff), UInt8(h >> 8)]) + Data(bytes: p, count: n)
         #endif
     }
 
-    private func file(_ rel: String) -> URL { root.appendingPathComponent(rel + ".frm") }
+    private func file(_ rel: String) -> URL { root.appendingPathComponent(HDArt.file(rel)) }
     /// A frame on disk; one in the old 'BFX2' format (blocky outline) counts as missing, so it is built again.
     private func exists(_ rel: String) -> Bool {
         guard let h = try? FileHandle(forReadingFrom: file(rel)) else { return false }

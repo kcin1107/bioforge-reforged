@@ -42,7 +42,7 @@ None known. Report anything that differs.
 | What you notice | How we know | Notes |
 |---|---|---|
 | Saves are interchangeable with the DOS game: its saves load in the app, and the app's saves load in the DOS game. The DOS game does not resume the scripts that were running in an app save, but the app does. | live | "Port saves load in the original" |
-| Monitors that are open are closed by a save. | code | README "Saving" |
+| Monitors that are open are closed by a save. | code | `docs/app-reference.md` "Saves and autosaves" |
 | Random events after a load (fight rolls, for example) can turn out differently from the same moment without a load. The original saves no random state either. | inferred | "Saves" |
 | The game clock (journal times, `%time%` on monitors) restarts after a load. | code | "Game clock" |
 | A failed save or load shows an alert with the reason. | port addition | "Bug audit 2026-11-14" |
@@ -66,12 +66,12 @@ None known. Report anything that differs.
 
 | What you notice | How we know | Notes |
 |---|---|---|
-| Camera windows on monitors are scaled with plain pixel doubling. The original's exact sampling and colours there are not recovered. | inferred | README "Picture" |
-| There is no distance haze. The original loads the haze table but doesn't use it either. | code | README "Picture" |
+| Camera windows on monitors are scaled with plain pixel doubling. The original's exact sampling and colours there are not recovered. | inferred | `docs/app-reference.md` "The PIMM and monitors" |
+| There is no distance haze. The original loads the haze table but doesn't use it either. | code | `docs/reference-port.md` "Lighting" |
 
 ## Added by the port
 
-- **High-Resolution Art** (View menu, off by default): an AI-assisted upscale of the rooms, figures and monitor pictures (menu and monitor buttons, icons and text are plain-doubled), built on your Mac from your own game files. Movies and the credits roll stay at their original resolution.
+- **High-Resolution Art** (View menu, off by default): an AI-assisted upscale of the rooms, figures and monitor pictures (menu and monitor buttons, icons and text are plain-doubled), built on your Mac from your own game files. Movies and the credits roll stay at their original resolution. On Windows it is built on the graphics card (F1 > High-Resolution Art), from the same model; the upscaler's arithmetic differs a little between devices, so a few pixels of the art can differ from a Mac's pack. The Linux and Steam Deck app has no High-Resolution Art.
 - **Readable Text** (View menu): one pixel between letters, a drop shadow, brighter monitor colours.
 - **Keys, controllers and windows:** remappable keys with MacBook-friendly defaults, game controllers, and a window that keeps the picture's shape at any size.
 - **Game > Language** switches between English, German and French while you play. The original set the language once, in its installer (`language=` in `INSTALL.OPT`).

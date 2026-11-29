@@ -87,7 +87,7 @@ public enum SaveWrite {
     /// stopped at its block's top level with no links and no locals (CELLTWOBARS), a timeline process (ANIMGUARD), a Wait task, a
     /// MODIFYVAREVERYNTH task and a motion task. Also {vtable: class-name pointer}.
     static func taskTemplates(_ game: GameFolder) throws -> (slots: [Int: Slot], ptrs: [Int: (Int, Int)]) {
-        guard let g = game.gamedat else { throw FormatError("GAMEDAT not found next to \(game.url.path)") }
+        guard let g = game.gamedat else { throw FormatError("GAMEDAT not found next to \(game.url.displayPath)") }
         let sd = try SaveState.load(directory: g).script
         var out: [Int: Slot] = [:], ptrs: [Int: (Int, Int)] = [:]
         for s in sd.slots {
@@ -508,7 +508,7 @@ public enum SaveWrite {
                                   otherLevels: [String: OtherLevel] = [:]) throws -> [String: [UInt8]] {
         let tmpl: SaveState
         if let base { tmpl = base } else {
-            guard let g = game.gamedat else { throw FormatError("GAMEDAT not found next to \(game.url.path)") }
+            guard let g = game.gamedat else { throw FormatError("GAMEDAT not found next to \(game.url.displayPath)") }
             tmpl = try SaveState.load(directory: g)
         }
         var misc = base != nil ? try Misc(base!.misc.raw) : Misc.new(level: level + ".IFF")

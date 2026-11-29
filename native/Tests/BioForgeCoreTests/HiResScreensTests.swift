@@ -115,7 +115,7 @@ struct HiResScreensTests {
 
     /// A monitor's pack background replaces the original; its elements are plain-enlarged even where the pack has a frame for them,
     /// and a scale bar stays clipped at s x its percentage.
-    @Test(.enabled(if: packCodec, "High-Resolution Art packs need macOS")) func packFramesPaintMonitors() throws {
+    @Test func packFramesPaintMonitors() throws {
         let g = try requireGame()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hires-\(UUID().uuidString)")
         let elementsOnly = FileManager.default.temporaryDirectory.appendingPathComponent("hires-\(UUID().uuidString)")
@@ -158,7 +158,7 @@ struct HiResScreensTests {
 
     /// Playtest: the options dialog's arrows, slot digits and buttons looked smeared at 2x. They are plain-enlarged: pack frames for them
     /// change nothing, while the pack's background is still used.
-    @Test(.enabled(if: packCodec, "High-Resolution Art packs need macOS")) func optionsElementsArePlainDoubled() throws {
+    @Test func optionsElementsArePlainDoubled() throws {
         let g = try requireGame()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hires-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -181,7 +181,7 @@ struct HiResScreensTests {
     }
 
     /// The options dialog in play sits on the room at the pack's scale, dimmed (World.optionsUnderlayHiRes), not on the 320x200 room enlarged.
-    @Test(.enabled(if: packCodec, "High-Resolution Art packs need macOS")) func optionsInPlaySitOnTheHiResRoom() throws {
+    @Test func optionsInPlaySitOnTheHiResRoom() throws {
         let r = try Run(level: "CHAOS")
         let w = r.world
         w.figures = w.figures.filtering { _ in false }; w.items = w.items.filtering { _ in false }  // figures are rasterised at the larger size

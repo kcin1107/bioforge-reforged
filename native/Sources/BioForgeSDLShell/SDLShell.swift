@@ -53,13 +53,24 @@ public final class SDLShell: HostPlatform {
     var lastMouse: MousePoint?                    // the mouse position syncPointer last handed the game
     var mouseSeen = false                         // a mouse event has arrived: until then SDL's mouse state is no real position
     var virtualNow: Double?                       // the smoke run's (and the tests') clock, so a picture hold passes in ticks and not in wall time
+    // High-Resolution Art (SDLArt.swift): the upscaler a build makes (nil: no art), the packs, the 2x/4x textures, the running build.
+    let makeUpscaler: (@Sendable () throws -> any Upscaler)?
+    var artPacks: [Int: HiResPack] = [:]
+    var hiResTextures: [Int: UnsafeMutablePointer<SDL_Texture>] = [:]
+    var hiResRGBA: [UInt8] = []
+    var artBuild: ArtBuild?
+    /// Tests build a few frames only.
+    var artBuildLimits: (rooms: [String]?, monitors: [String]?, textures: Int?) = (nil, nil, nil)
+    private var shownTexture: UnsafeMutablePointer<SDL_Texture>?
 
-    init(paths: HostPaths, store: SettingsStore, environment: [String: String], log: HostLog, buildStamp: String = "dev", soundFonts: SoundFontSearch = .standard) {
+    init(paths: HostPaths, store: SettingsStore, environment: [String: String], log: HostLog, buildStamp: String = "dev", soundFonts: SoundFontSearch = .standard,
+         upscaler: (@Sendable () throws -> any Upscaler)? = nil) {
         self.paths = paths; self.store = store; self.environment = environment; self.log = log; self.buildStamp = buildStamp
+        makeUpscaler = upscaler
         let play = PlayLog(file: paths.logFile)
         playLog = play
         audio = SDLAudio(log: log, soundFont: soundFonts.find(store: store, support: paths.support),
-                         soundFontHelp: "put one in \(paths.support.path) or set \"\(SoundFontSearch.settingKey)\" in \(paths.settingsFile.path)", note: { play.note($0) })
+                         soundFontHelp: "put one in \(paths.support.displayPath) or set \"\(SoundFontSearch.settingKey)\" in \(paths.settingsFile.displayPath)", note: { play.note($0) })
         host = GameHost(input: input, audio: audio, playLog: playLog, autosaves: paths.autosaves, log: log)
         host.platform = self
     }
@@ -100,14 +111,18 @@ public final class SDLShell: HostPlatform {
         let fromEnvironment = environment["BIOFORGE_DATA"].flatMap { $0.isEmpty ? nil : GameFolder(URL(fileURLWithPath: $0, isDirectory: true)) }
         let found = fromEnvironment ?? savedPath.map { GameFolder(URL(fileURLWithPath: $0, isDirectory: true)) }
         if let found, found.isValid { if !open(found) { askForFolder(problem: nil) } }
-        else { askForFolder(problem: savedPath.map { HostText.folderGone(path: $0) }) }
+        else { askForFolder(problem: savedPath.map { HostText.folderGone(path: URL(fileURLWithPath: $0, isDirectory: true).displayPath) }) }
     }
 
-    /// The window keeps the picture's shape (16:10 without the 4:3 correction).
+    /// The window keeps the picture's shape (16:10 without the 4:3 correction). It keeps its width and takes the height that goes with it, as the
+    /// Mac app does: left to the aspect constraint alone, Windows shrank the other side, so every switch made the window smaller.
     func applyAspect() {
+        var w: Int32 = 0, h: Int32 = 0
+        SDL_GetWindowSize(window, &w, &h)
         SDL_SetWindowMinimumSize(window, 640, correctAspect ? 480 : 400)
         let ratio: Float = correctAspect ? 4.0 / 3.0 : 1.6
         SDL_SetWindowAspectRatio(window, ratio, ratio)
+        if !fullScreen, w > 0 { SDL_SetWindowSize(window, w, Int32((Float(w) / ratio).rounded())) }
     }
 
     /// Borderless full screen on the desktop, remembered.
@@ -151,7 +166,7 @@ public final class SDLShell: HostPlatform {
         let loaded: GameResources
         do { loaded = try GameResources(game: g) } catch {
             log.error("game", "game data: \(String(describing: error))")
-            let text = HostText.unreadableAlert(error: error.localizedDescription, folderPath: g.url.path)
+            let text = HostText.unreadableAlert(error: error.localizedDescription, folderPath: g.url.displayPath)
             Dialogs.box(text.message, text.info, window: window)
             return false
         }
@@ -169,6 +184,7 @@ public final class SDLShell: HostPlatform {
         font = try? CaptionFont(g.read(SettingsScreen.fontFile))
         if let path = environment["BIOFORGE_LOAD"], !path.isEmpty { loadSave(at: URL(fileURLWithPath: path)) } else { newGame() }
         offerUnknownDataNotice(report, folder: g)
+        offerFirstArtBuild()
         return true
     }
 
@@ -209,9 +225,9 @@ public final class SDLShell: HostPlatform {
                 try Im1.unpack([UInt8](try Data(contentsOf: url)), to: dir)
             }
             start(try GameSession.fromNativeState(resources: resources, directory: dir))
-            log.info("game", "loaded \(url.path)")
+            log.info("game", "loaded \(url.displayPath)")
         } catch {
-            log.error("game", "BIOFORGE_LOAD \(url.path): \(error.localizedDescription)")
+            log.error("game", "BIOFORGE_LOAD \(url.displayPath):\(error.localizedDescription)")
             if fallBackToNewGame { newGame() } else { Dialogs.box("The save couldn’t be opened.", error.localizedDescription, window: window) }
         }
     }
@@ -258,11 +274,20 @@ public final class SDLShell: HostPlatform {
         guard let s = session, let renderer, let texture else { return }
         s.world.renderPresentation(into: &framebuffer)       // an open flic replaces the world here (World.render)
         var shown = framebuffer
-        var hiRes: HiResFrame?
+        // High-Resolution Art where the window has room for it; F1's screen is drawn into the 320x200 picture, so it keeps that one.
+        let scale = screen.isOpen || artScale == 0 ? 0 : layout.fittingArtScale(artScale)
+        var hiRes = scale != 0 ? s.world.hiResFrame(indexed: framebuffer, pack: artPack(scale)) : nil
         s.world.applyPresentation(to: &shown, hiRes: &hiRes)  // RUMBLE, gamma, CHANGEPALETTE, FADE
         FrameRGBA.convert(shown, into: &rgba)
         if screen.isOpen, let font { screen.render(into: &rgba, font: font) }
-        SDL_UpdateTexture(texture, nil, rgba, Int32(Framebuffer.width * 4))
+        if let hiRes, let big = hiResTexture(hiRes.scale) {
+            FrameRGBA.convert(pixels: hiRes.pixels, palette: shown.palette, into: &hiResRGBA)
+            SDL_UpdateTexture(big, nil, hiResRGBA, Int32(hiRes.width * 4))
+            shownTexture = big
+        } else {
+            SDL_UpdateTexture(texture, nil, rgba, Int32(Framebuffer.width * 4))
+            shownTexture = texture
+        }
         drawPicture()
         SDL_RenderPresent(renderer)
         needsRedraw = false
@@ -271,7 +296,7 @@ public final class SDLShell: HostPlatform {
 
     /// The uploaded picture, letterboxed on black, into the back buffer.
     private func drawPicture() {
-        guard let renderer, let texture else { return }
+        guard let renderer, let texture = shownTexture ?? texture else { return }
         let r = layout.rect
         var dst = SDL_FRect(x: Float(r.x), y: Float(r.y), w: Float(r.w), h: Float(r.h))
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255)
@@ -279,11 +304,16 @@ public final class SDLShell: HostPlatform {
         SDL_RenderTexture(renderer, texture, nil, &dst)
     }
 
-    /// Window title = current camera (or monitor).
+    /// Window title = current camera (or monitor), and an art build's progress.
     private func updateTitle(_ w: World) {
-        let title = "BioForge — \(w.monitorName ?? w.currentCamera ?? "—")"
+        let title = "BioForge — \(w.monitorName ?? w.currentCamera ?? "—")" + (artTitle.map { " — \($0)" } ?? "")
         if title != titleShown { titleShown = title; SDL_SetWindowTitle(window, title) }
     }
+
+    func updateTitleNow() { if let w = session?.world { updateTitle(w) } }
+
+    /// The art changed under the picture: draw it again with the next frame.
+    func needsRedrawArt() { needsRedraw = true }
 
     // MARK: loop
 
@@ -298,7 +328,7 @@ public final class SDLShell: HostPlatform {
 
     func handle(_ e: inout SDL_Event) {
         if e.type == folderEventType { folderChosen(Dialogs.path(of: e)); return }
-        switch SDL_EventType(rawValue: e.type) {
+        switch SDL_EventType(rawValue: numericCast(e.type)) {      // C enums are Int32 on Windows, UInt32 elsewhere
         case SDL_EVENT_QUIT: quit = true
         case SDL_EVENT_WINDOW_FOCUS_LOST: focused = false; updateSuspended(); keyHidden = false; pointerHidden = false; lastMouse = nil; updateCursor()      // as the Mac's windowDidResignKey
         case SDL_EVENT_WINDOW_FOCUS_GAINED: focused = true; updateSuspended()
@@ -325,6 +355,7 @@ public final class SDLShell: HostPlatform {
     /// One iteration of the loop: `dt` seconds since the last.
     public func frame(dt: Double) {
         pollPad(dt: dt)
+        pollArtBuild()
         if !suspended && !screen.isOpen { host.advance(dt: min(dt, 0.25)) }
         if needsRedraw { redrawGame() }
     }
@@ -373,10 +404,14 @@ public final class SDLShell: HostPlatform {
     /// The window and its textures go; the log ends cleanly.
     public func shutdown() {
         guard window != nil || renderer != nil else { return }
+        endArtBuild()
         playLog.quit()
         audio.stop()
         audio.close()
         pad.close()
+        for t in hiResTextures.values { SDL_DestroyTexture(t) }
+        hiResTextures = [:]
+        shownTexture = nil
         if let texture { SDL_DestroyTexture(texture) }
         if let renderer { SDL_DestroyRenderer(renderer) }
         if let window { SDL_DestroyWindow(window) }

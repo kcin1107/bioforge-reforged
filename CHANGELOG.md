@@ -2,6 +2,14 @@
 
 ## 0.1.0 (preview)
 
+### The Windows zip (added to the release on 2026-11-22)
+
+Built from a later commit with the same game code as the other downloads, plus:
+
+- High-Resolution Art (2x or 4x), as on the Mac. The first game offers to build it, and F1 > High-Resolution Art chooses Off, 2x or 4x. It is built on the graphics card (DirectML, any DirectX 12 card) from your game files with Venomalia's HDcube model, included with the author's permission, while you play: about 45 minutes on a GeForce GTX 1070. The zip carries ONNX Runtime, DirectML and the model, about 100 MB in all.
+- Fixed: switching Aspect Ratio in F1 no longer makes the window smaller each time (also in the Linux code, not in its AppImages yet).
+- Paths in messages and logs use backslashes.
+
 ### Added
 
 - A native macOS app that plays BioForge from your own copy of the game. It asks for your game folder, checks the files and remembers the folder. No game data is included. Signed and notarized, for Apple silicon and Intel Macs (macOS 14 or later).
@@ -27,7 +35,7 @@
 
 - Only Easy was played through. Medium and Hard have every difficulty effect of the original, but nobody has played them to the end, and they are not part of the beta.
 - This is a preview: the scripted playthrough reaches the ending in every build, but nobody has played to the end by hand yet.
-- Game controllers have not been tried with real hardware. The Linux AppImage has run only in containers, and the Windows zip and the Steam Deck have not been tried by hand.
+- Game controllers have not been tried with real hardware. The Linux AppImage has run only in containers, and the Steam Deck has not been tried. The Windows build passed its automated tests, its smoke runs and a High-Resolution Art build on a real PC (Windows 10, GeForce GTX 1070); the hand checks of the zip itself are still in progress.
 - Some fights may feel a little harder than the original: Guard 1 starts more attacks in the port than in the original's samples.
 - After a load, the music stays silent until the next music cue.
 - Only the GOG release 2.1.0.14 (English) is recognised. Other files are reported as different, and the game still starts.

@@ -21,6 +21,9 @@ public struct PictureLayout: Equatable, Sendable {
         return ((width - w) / 2, (height - h) / 2, w, h)
     }
 
+    /// The art scale the output has room for: `chosen` (2 or 4), or 2 when it is too small for 4x pixels, or 0 (as the Mac's FramebufferView).
+    public func fittingArtScale(_ chosen: Int) -> Int { [4, 2].first { $0 <= chosen && scale >= Double($0) } ?? 0 }
+
     /// The 320x200 pixel under an output point, or nil outside the picture.
     public func gamePoint(x: Double, y: Double) -> (x: Int, y: Int)? {
         let s = scale, r = rect

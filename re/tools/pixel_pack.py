@@ -25,7 +25,7 @@ import cam as camfmt, eor
 from flex import read_flex, read_flex_depths
 from pixel_filters import constrain, nearest2x
 
-GAME = os.path.join(REPO, 'game', 'app', 'Bioforge')
+GAME = os.environ.get('BIOFORGE_DATA') or os.path.join(REPO, 'game', 'app', 'Bioforge')       # BIOFORGE_DATA: a game folder elsewhere (GAMEDAT next to it)
 PAD = 24
 
 
@@ -150,26 +150,36 @@ def smooth(px, mask, f):
     return out, m.astype(np.uint8)
 
 
+DEVICE_NAMES = {'CON', 'PRN', 'AUX', 'NUL'} | {f'{d}{i}' for d in ('COM', 'LPT') for i in range(1, 10)}
+
+
+def pack_file(rel, ext):
+    """A frame's file name in a folder: on Windows a device name (room CTR8 has an entry named CON) gets a leading underscore, as
+    HDArt.file in HiResFrame.swift does; Windows would otherwise send the bytes to the device and keep no file."""
+    if os.name != 'nt': return rel + ext
+    return '/'.join('_' + p if p.split('.', 1)[0].upper() in DEVICE_NAMES else p for p in rel.split('/')) + ext
+
+
 class Writer:
     def __init__(self, out, overrides, export):
         self.out, self.overrides, self.export = out, overrides, export
 
     def wanted(self, rel):
-        def has(d, ext): return bool(d) and os.path.exists(os.path.join(d, rel + ext))
+        def has(d, ext): return bool(d) and os.path.exists(os.path.join(d, pack_file(rel, ext)))
         return not has(self.out, '.frm') or (bool(self.export) and not has(self.export, '.png')) or has(self.overrides, '.png')
 
     def write(self, rel, px, mask, pal):
         """px, mask: 2x arrays. An override PNG of the same size replaces px."""
         h, w = px.shape
-        if self.overrides and os.path.exists(os.path.join(self.overrides, rel + '.png')):
-            o = Image.open(os.path.join(self.overrides, rel + '.png'))
+        if self.overrides and os.path.exists(os.path.join(self.overrides, pack_file(rel, '.png'))):
+            o = Image.open(os.path.join(self.overrides, pack_file(rel, '.png')))
             if o.mode != 'P' or o.size != (w, h): sys.exit(f'{rel}.png: needs an indexed PNG of {w}x{h}')
             px = np.asarray(o).astype(np.uint8)
-        target = os.path.join(self.out, rel + '.frm')
+        target = os.path.join(self.out, pack_file(rel, '.frm'))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, 'wb') as f: f.write(encode(px, mask))
         if self.export:
-            p = os.path.join(self.export, rel + '.png')
+            p = os.path.join(self.export, pack_file(rel, '.png'))
             os.makedirs(os.path.dirname(p), exist_ok=True)
             im = Image.fromarray(px.astype(np.uint8), 'P'); im.putpalette(pal.astype(np.uint8).ravel().tolist()); im.save(p)
 
@@ -275,13 +285,15 @@ def do_monitors(wr, up, f=2, names=None):
 
 def level_rooms(level):
     from level import load_level
-    objs = load_level(os.path.join(REPO, 'game', 'app', 'GAMEDAT', level.upper() + '.IFF'))
+    objs = load_level(os.path.join(os.path.dirname(GAME), 'GAMEDAT', level.upper() + '.IFF'))
     return sorted({o['name'].upper() for o in objs if o['tag'] == 'CAMR'})
 
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--model', required=True, help='a 4x model spandrel can load (the pack was made with 4x_HDCube_200k)')
+    a.add_argument('--model', help='a 4x model spandrel can load (the pack was made with 4x_HDCube_200k)')
+    a.add_argument('--onnx', help='instead of --model: the model as ONNX (convert_onnx.py), run by ONNX Runtime, as the Windows build does')
+    a.add_argument('--provider', choices=('DML', 'CPU'), default='DML', help='with --onnx: DirectML (the GPU, Windows) or the CPU')
     a.add_argument('--scale', type=int, choices=(2, 4), default=2)
     a.add_argument('--out', help='default: ~/Library/Application Support/BioForge/HD/<scale>x, where the app looks')
     a.add_argument('--level', action='append', default=[], help='rooms of this level (repeatable)')
@@ -293,19 +305,35 @@ def main():
     a.add_argument('--overrides', help='folder of hand-edited indexed PNGs (rooms/<CAM>/<ENTRY>.<frame>.png, tex/<key>.png)')
     a.add_argument('--export', help='also write every frame made here as an indexed PNG to this folder')
     o = a.parse_args()
+    if (o.model is None) == (o.onnx is None): sys.exit('give --model or --onnx')
 
-    import torch
-    from spandrel import ModelLoader                    # loads .pth files through a restricted unpickler
-    dev = 'mps' if torch.backends.mps.is_available() else 'cpu'
-    model = ModelLoader().load_from_file(o.model)
-    if model.scale != 4: sys.exit('need a 4x model')
-    model = model.eval().to(dev)
+    if o.onnx:
+        import onnxruntime as ort
+        options = ort.SessionOptions()
+        options.enable_mem_pattern = False                              # as DirectML wants (and OnnxUpscaler.swift does)
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        session = ort.InferenceSession(o.onnx, options, providers=['DmlExecutionProvider' if o.provider == 'DML' else 'CPUExecutionProvider'])
+        print('provider', session.get_providers()[0], flush=True)
+
+        def run4x(rgb):
+            x = np.ascontiguousarray((rgb.astype(np.float32) / 255).transpose(2, 0, 1)[None])
+            return np.clip(session.run(['upscaled'], {'image': x})[0][0], 0, 1).transpose(1, 2, 0) * 255
+    else:
+        import torch
+        from spandrel import ModelLoader                # loads .pth files through a restricted unpickler
+        dev = 'mps' if torch.backends.mps.is_available() else 'cpu'
+        model = ModelLoader().load_from_file(o.model)
+        if model.scale != 4: sys.exit('need a 4x model')
+        model = model.eval().to(dev)
+
+        def run4x(rgb):
+            t = torch.from_numpy(rgb.astype(np.float32) / 255).permute(2, 0, 1)[None].to(dev)
+            with torch.no_grad(): r = model(t)
+            return r[0].clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255
 
     def model_up(rgb):
         """RGB at the pack's scale: the model's 4x picture, halved by averaging for 2x."""
-        t = torch.from_numpy(rgb.astype(np.float32) / 255).permute(2, 0, 1)[None].to(dev)
-        with torch.no_grad(): r = model(t)
-        big = r[0].clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255
+        big = run4x(rgb)
         if o.scale == 4: return big
         h, w = rgb.shape[:2]
         return big.reshape(2 * h, 2, 2 * w, 2, 3).mean((1, 3))

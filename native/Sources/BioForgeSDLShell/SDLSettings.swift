@@ -51,6 +51,22 @@ final class SettingsAdapter: SettingsScreenHost {
         set { shell.store.set(newValue, forKey: SDLShell.readableKey); shell.session?.world.readableText = newValue }
     }
 
+    /// nil without an upscaler: the row isn't shown (Linux, or a Windows copy without the model or ONNX Runtime).
+    var artScale: Int? {
+        get { shell.canBuildArt ? shell.artScale : nil }
+        set { shell.chooseArtScale(newValue ?? 0) }
+    }
+
+    var artBuilding: Bool { shell.artBuild != nil }
+
+    var artNote: String? {
+        guard let b = shell.artBuild else { return nil }
+        let s = b.status
+        return s.preparing ? "Preparing \(b.scale)x art. Return stops." : "Building \(b.scale)x art: \(s.percent)%. Return stops."
+    }
+
+    func stopArtBuild() { shell.stopArtBuild() }
+
     var keyBindings: KeyBindings {
         get { shell.input.bindings }
         set {
@@ -68,7 +84,7 @@ final class SettingsAdapter: SettingsScreenHost {
     }
 
     func keyName(_ usage: UInt16) -> String {
-        let scancode = SDL_Scancode(rawValue: UInt32(usage))
+        let scancode = SDL_Scancode(rawValue: numericCast(usage))
         let name = String(cString: SDL_GetKeyName(SDL_GetKeyFromScancode(scancode, 0, false)))
         if !name.isEmpty { return name }
         let fallback = String(cString: SDL_GetScancodeName(scancode))
