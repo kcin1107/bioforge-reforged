@@ -474,7 +474,7 @@ class Small(unittest.TestCase):
         w.call('stmt', 'CAMERA', ['SHOW', 'STITLE'], stub)
         w.call('stmt', 'FORCERELOAD', [], stub)
         px, _ = w.options.render(w.shown_picture_rgb())
-        self.assertEqual((px[60 * 320 + 160], px[100 * 320 + 60], px[170 * 320 + 290], sum(px)), (131, 141, 44, 7259828))
+        self.assertEqual((px[60 * 320 + 160], px[100 * 320 + 60], px[170 * 320 + 290], sum(px)), (131, 141, 44, 7259020))
         self.assertTrue(all(128 <= c <= 145 for c in px[60 * 320 + 40:60 * 320 + 280]))
         self.assertEqual((w.options.monitor.elements['RETX'].frame, w.options.activate('RETURN'), w.options.closed), (5, None, False))
         w.set_camera('BLK6', 'test')                                         # a real switch drops the picture
@@ -490,7 +490,7 @@ class Small(unittest.TestCase):
         w.key_down(0x18)
         self.assertFalse(w.options.closed)
         px = w.options.render(w.options_underlay())[0]
-        self.assertEqual((px[60 * 320 + 160], px[100 * 320 + 60], sum(px)), (137, 135, 7529057))
+        self.assertEqual((px[60 * 320 + 160], px[100 * 320 + 60], sum(px)), (137, 135, 7528410))
         self.assertTrue(all(128 <= c <= 145 for c in px[60 * 320 + 40:60 * 320 + 280]))
 
     def test_translucent_table(self):

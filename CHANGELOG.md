@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (preview, 2026-12-13)
+
+- High-Resolution Art now uses Venomalia's HDcube v4Digital (model A) instead of v1, with the author's permission. It keeps fine dithering as grain and draws painted markings and edges more cleanly, but it repaints about a third of the pixels differently, so the art looks different. Art built by an earlier version is offered for building again, and only your art folder is touched.
+- The app's own menus, settings, help and messages follow Game > Language: English, German or French, plus Spanish for the app's texts (the game then plays in English). On Windows and Linux the F1 screen and the message boxes too.
+- Fixed: the letters on monitors, the PIMM and in the options and difficulty dialogs ran into each other. They now have the original's one pixel between them, with or without Readable Text.
+
 ## 0.1.0 (preview)
 
 ### The Windows zip (added to the release on 2026-11-22)
@@ -7,7 +13,7 @@
 Built from a later commit with the same game code as the other downloads, plus:
 
 - High-Resolution Art (2x or 4x), as on the Mac. The first game offers to build it, and F1 > High-Resolution Art chooses Off, 2x or 4x. It is built on the graphics card (DirectML, any DirectX 12 card) from your game files with Venomalia's HDcube model while you play: about 45 minutes on a GeForce GTX 1070. The zip carries ONNX Runtime, DirectML and the model, about 100 MB in all.
-- Fixed: switching Aspect Ratio in F1 no longer makes the window smaller each time (also in the Linux code, not in its AppImages yet).
+- Fixed: switching Aspect Ratio in F1 no longer makes the window smaller each time (also in the Linux code; the Linux AppImages get it when they are rebuilt, which CI now does).
 - Paths in messages and logs use backslashes.
 
 ### Added

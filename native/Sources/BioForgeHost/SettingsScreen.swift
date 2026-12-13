@@ -13,7 +13,7 @@ public protocol SettingsScreenHost: AnyObject {
     /// Shown on the prompt line while the cursor is on the Music row (e.g. that General MIDI plays as AdLib for want of a SoundFont).
     var musicNote: String? { get }
     var muted: Bool { get set }
-    var language: String { get set }              // "E", "G" or "F"
+    var language: String { get set }              // "E", "G", "F" or "S" (Spanish texts, the game in English; UIText)
     var readableText: Bool { get set }
     /// High-Resolution Art: 0 (off), 2 or 4; nil hides the row (a shell that can't build art). Choosing a scale without art builds it.
     var artScale: Int? { get set }
@@ -58,8 +58,9 @@ public final class SettingsScreen {
     /// The font it is drawn in (the game folder's DATA/SMALL.FNT: 1.FNT's letters are too wide for the footer line).
     public static let fontFile = "DATA/SMALL.FNT"
 
-    static let languages = ["E", "G", "F"]
-    static let languageNames = ["E": "English", "G": "Deutsch", "F": "Français"]
+    /// The Language row's choices: the game's three and Spanish (the port's texts only; see UIText).
+    static let languages = UIText.choices.map(\.code)
+    static let languageNames = Dictionary(uniqueKeysWithValues: UIText.choices.map { ($0.code, $0.name) })
     public enum MainRow: String, CaseIterable {
         case fullScreen = "Full Screen", aspect = "Aspect Ratio", music = "Music", mute = "Mute", language = "Language", readableText = "Readable Text"
         case art = "High-Resolution Art", keyboard = "Keyboard Controls…", controller = "Controller…", done = "Done"
@@ -188,7 +189,7 @@ public final class SettingsScreen {
         guard case .key(let id, let slot)? = capturing else { return }
         if usage == 0x29 { capturing = nil; message = nil; return }
         guard usage != 0, !KeyBindings.reserved.contains(usage), !shellKeys.contains(usage) else {
-            message = "That key can’t be used."
+            message = L("That key can’t be used.")
             return
         }
         var b = host.keyBindings
@@ -210,18 +211,18 @@ public final class SettingsScreen {
 
     // MARK: values
 
-    private func onOff(_ v: Bool) -> String { v ? "On" : "Off" }
+    private func onOff(_ v: Bool) -> String { v ? L("On") : L("Off") }
 
     /// The value shown right of a main row.
     func mainValue(_ row: Int) -> String? {
         switch mainRows[row] {
         case .fullScreen: onOff(host.fullScreen)
-        case .aspect: host.correctAspect ? "4:3" : "Square Pixels"
-        case .music: host.music == .generalMIDI ? "General MIDI" : host.music == .adlib ? "AdLib" : "Off"
+        case .aspect: host.correctAspect ? "4:3" : L("Square Pixels")
+        case .music: host.music == .generalMIDI ? "General MIDI" : host.music == .adlib ? "AdLib" : L("Off")
         case .mute: onOff(host.muted)
         case .language: Self.languageNames[host.language] ?? host.language
         case .readableText: onOff(host.readableText)
-        case .art: (host.artScale ?? 0) == 0 ? "Off" : "\(host.artScale ?? 0)x" + (host.artBuilding ? ", building" : "")
+        case .art: (host.artScale ?? 0) == 0 ? L("Off") : "\(host.artScale ?? 0)x" + (host.artBuilding ? L(", building") : "")
         case .keyboard, .controller, .done: nil
         }
     }
@@ -245,16 +246,45 @@ public final class SettingsScreen {
         return Dictionary(uniqueKeysWithValues: map.map { ($0.0.unicodeScalars.first!, Unicode.Scalar($0.1)) })
     }()
 
-    private static let plain: [Unicode.Scalar: Unicode.Scalar] = Dictionary(uniqueKeysWithValues: zip("éäçöüÄÖÜßàèâêô", "eacouAOUsaeaeo").map { ($0.unicodeScalars.first!, $1.unicodeScalars.first!) })
+    /// A mark drawn over (or, for the cedilla, under) a plain letter, as pixels from the glyph's top left; `flip` draws the glyph upside
+    /// down (¿ and ¡ from ? and !).
+    struct Mark: Sendable { var pixels: [(Int, Int)] = []; var flip = false }
 
-    /// The characters as the font indexes them: CP437 for the accents (the plain letter where the font has no accented ones, as SMALL.FNT),
-    /// three dots for an ellipsis.
-    static func fontScalars(_ text: String, _ font: CaptionFont) -> [Unicode.Scalar] {
-        text.replacingOccurrences(of: "…", with: "...").unicodeScalars.map { s in
-            guard let accented = cp437[s] else { return s }
-            return font.glyph(accented) != nil ? accented : plain[s] ?? s
+    private static let acute = Mark(pixels: [(1, -2), (2, -3)]), grave = Mark(pixels: [(1, -3), (2, -2)]),
+                        circumflex = Mark(pixels: [(0, -2), (1, -3), (2, -3), (3, -2)]), diaeresis = Mark(pixels: [(0, -2), (3, -2)]),
+                        tilde = Mark(pixels: [(0, -2), (1, -3), (2, -2), (3, -3)]), cedilla = Mark(pixels: [(2, 5)]),
+                        narrowAcute = Mark(pixels: [(0, -2), (1, -3)]), narrowDiaeresis = Mark(pixels: [(-1, -2), (1, -2)])
+
+    /// The accented letters a font without them (SMALL.FNT, capitals only) draws as the plain letter and a mark; ß as SS, as in capitals;
+    /// typographic quotes as the plain ones.
+    private static let marked: [Unicode.Scalar: (String, Mark?)] = {
+        var m: [Unicode.Scalar: (String, Mark?)] = [:]
+        func add(_ letters: String, _ plain: String, _ mark: Mark) {
+            for (l, p) in zip(letters.unicodeScalars, plain.unicodeScalars) { m[l] = (String(p), mark) }
+        }
+        add("áéóúÁÉÓÚ", "aeouAEOU", acute); add("íÍ", "iI", narrowAcute)
+        add("àèùÀÈÙ", "aeuAEU", grave)
+        add("âêôûÂÊÔÛ", "aeouAEOU", circumflex); add("îÎ", "iI", Mark(pixels: [(-1, -2), (0, -3), (1, -2)]))
+        add("äëöüÄËÖÜ", "aeouAEOU", diaeresis); add("ïÏ", "iI", narrowDiaeresis)
+        add("ñÑ", "nN", tilde); add("çÇ", "cC", cedilla)
+        m["¿"] = ("?", Mark(flip: true)); m["¡"] = ("!", Mark(flip: true))
+        m["ß"] = ("ss", nil); m["œ"] = ("oe", nil); m["Œ"] = ("OE", nil)
+        for q in "’‘" { m[q.unicodeScalars.first!] = ("'", nil) }
+        for q in "“”„«»" { m[q.unicodeScalars.first!] = ("\"", nil) }
+        return m
+    }()
+
+    /// The characters as the font indexes them, each with the mark to draw on it: CP437 for the accents where the font has them, else the
+    /// plain letter with a mark (SMALL.FNT); three dots for an ellipsis.
+    static func fontGlyphs(_ text: String, _ font: CaptionFont) -> [(scalar: Unicode.Scalar, mark: Mark?)] {
+        text.replacingOccurrences(of: "…", with: "...").unicodeScalars.flatMap { s -> [(scalar: Unicode.Scalar, mark: Mark?)] in
+            if let accented = cp437[s], font.glyph(accented) != nil { return [(accented, nil)] }
+            guard let entry = marked[s] else { return [(s, nil)] }
+            return entry.0.unicodeScalars.map { (scalar: $0, mark: entry.1) }
         }
     }
+
+    static func fontScalars(_ text: String, _ font: CaptionFont) -> [Unicode.Scalar] { fontGlyphs(text, font).map(\.scalar) }
 
     static func width(_ text: String, _ font: CaptionFont) -> Int { fontScalars(text, font).reduce(0) { $0 + font.advance($1) } }
 
@@ -280,15 +310,19 @@ public final class SettingsScreen {
         }
         func text(_ s: String, x: Int, baseline: Int, _ c: Colour) {
             var pen = x
-            for scalar in Self.fontScalars(s, font) {
+            func dot(_ px: Int, _ py: Int) {
+                guard px >= 0, px < w, py >= 0, py < h else { return }
+                let o = (py * w + px) * 4
+                rgba[o] = c.r; rgba[o + 1] = c.g; rgba[o + 2] = c.b
+            }
+            for (scalar, mark) in Self.fontGlyphs(s, font) {
                 if let g = font.glyph(scalar) {
                     let left = pen - g.xOrigin, topY = baseline - g.baseline
+                    let flip = mark?.flip == true, ink = g.rows.lastIndex { $0.contains { $0 != 0 } } ?? 0      // upside down within the inked rows
                     for (ry, row) in g.rows.enumerated() { for (rx, p) in row.enumerated() where p != 0 {
-                        let px = left + rx, py = topY + ry
-                        guard px >= 0, px < w, py >= 0, py < h else { continue }
-                        let o = (py * w + px) * 4
-                        rgba[o] = c.r; rgba[o + 1] = c.g; rgba[o + 2] = c.b
+                        flip ? dot(left + row.count - 1 - rx, topY + ink - ry) : dot(left + rx, topY + ry)
                     } }
+                    for (x, y) in mark?.pixels ?? [] { dot(left + x, topY + y) }
                 }
                 pen += font.advance(scalar)
             }
@@ -299,7 +333,7 @@ public final class SettingsScreen {
         let titleBase = font.height + 4, rowsTop = titleBase + 8
         capacity = max(1, (h - 2 * lh - 2 - rowsTop) / lh)
         ensureVisible()
-        text(["Settings", "Keyboard Controls", "Controller"][page == .main ? 0 : page == .keys ? 1 : 2], x: 12, baseline: titleBase, bright)
+        text(L(["Settings", "Keyboard Controls", "Controller"][page == .main ? 0 : page == .keys ? 1 : 2]), x: 12, baseline: titleBase, bright)
         let last = min(rowCount, top + capacity)
         for row in top..<last {
             let y = rowsTop + (row - top) * lh, base = y + font.height - 2, selected = row == cursor
@@ -307,31 +341,31 @@ public final class SettingsScreen {
             let c = selected ? bright : normal
             switch page {
             case .main:
-                text(mainRows[row].rawValue, x: 24, baseline: base, c)
+                text(L(mainRows[row].rawValue), x: 24, baseline: base, c)
                 if let v = mainValue(row) { right(v, edge: w - 24, baseline: base, c) }
             case .keys:
-                guard let ctl = control(at: row) else { text(row == rowCount - 2 ? "Reset to Defaults" : "Back", x: 12, baseline: base, c); break }
-                text(Self.fit(ctl.title, 160, font), x: 12, baseline: base, c)
+                guard let ctl = control(at: row) else { text(row == rowCount - 2 ? L("Reset to Defaults") : L("Back"), x: 12, baseline: base, c); break }
+                text(Self.fit(ctl.name, 160, font), x: 12, baseline: base, c)
                 for s in 0..<KeyBindings.slots {
                     let edge = 240 + s * 70
                     if selected && s == slot { fill(edge - 66, y, 68, lh, cell) }
                     right(Self.fit(keyValue(ctl.id, slot: s), 64, font), edge: edge, baseline: base, selected && s == slot ? bright : c)
                 }
             case .pad:
-                guard let ctl = control(at: row) else { text(row == rowCount - 2 ? "Reset to Defaults" : "Back", x: 12, baseline: base, c); break }
-                text(Self.fit(ctl.title, 190, font), x: 12, baseline: base, c)
+                guard let ctl = control(at: row) else { text(row == rowCount - 2 ? L("Reset to Defaults") : L("Back"), x: 12, baseline: base, c); break }
+                text(Self.fit(ctl.name, 190, font), x: 12, baseline: base, c)
                 right(Self.fit(padValue(ctl.id), 100, font), edge: w - 12, baseline: base, c)
             }
         }
         let promptBase = h - lh - 2 + font.height - 2
         if let c = capturing {
             switch c {
-            case .key(let id, let s): text("Press a key for \(KeyBindings.control(id)?.title ?? id)\(KeyBindings.slots > 1 ? " (\(s + 1))" : "") - Escape cancels", x: 12, baseline: promptBase, bright)
-            case .pad(let id): text("Press a button for \(KeyBindings.control(id)?.title ?? id) - D-pad cancels", x: 12, baseline: promptBase, bright)
+            case .key(let id, let s): text(L("Press a key for {0} - Escape cancels", (KeyBindings.control(id)?.name ?? id) + (KeyBindings.slots > 1 ? " (\(s + 1))" : "")), x: 12, baseline: promptBase, bright)
+            case .pad(let id): text(L("Press a button for {0} - D-pad cancels", KeyBindings.control(id)?.name ?? id), x: 12, baseline: promptBase, bright)
             }
         } else if let message { text(message, x: 12, baseline: promptBase, bright) }
         else if page == .main, mainRows[cursor] == .music, let note = host.musicNote { text(Self.fit(note, w - 24, font), x: 12, baseline: promptBase, normal) }
         else if page == .main, mainRows[cursor] == .art, let note = host.artNote { text(Self.fit(note, w - 24, font), x: 12, baseline: promptBase, normal) }
-        text(lastInputWasPad ? "D-pad: choose   A: select   B: back" : "Arrows: choose and change   Enter: select   Esc: back", x: 12, baseline: h - 3, normal)
+        text(lastInputWasPad ? L("D-pad: choose   A: select   B: back") : L("Arrows: choose and change   Enter: select   Esc: back"), x: 12, baseline: h - 3, normal)
     }
 }

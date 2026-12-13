@@ -38,6 +38,19 @@ struct OnnxUpscalerTests {
         }
     }
 
+    /// The CPU path alone, for a PC (or a CI runner) without a DirectX 12 graphics card: the runtime from the given folder, 4x pictures in range.
+    @Test func aFourTimesPictureOnTheCPU() throws {
+        let files = try #require(hdFiles)
+        let up = try OnnxUpscaler(files: files, provider: .cpu)
+        let module = try #require("onnxruntime.dll".withCString(encodedAs: UTF16.self) { GetModuleHandleW($0) }, "onnxruntime.dll isn't loaded")
+        #expect(OnnxUpscaler.modulePath(module).caseInsensitiveCompare(files.runtime.appendingPathComponent("onnxruntime.dll").displayPath) == .orderedSame)
+        for (w, h) in [(32, 32), (45, 37)] {
+            let out = try up.upscale(testPicture(width: w, height: h), width: w, height: h)
+            #expect(out.count == 16 * w * h * 3)
+            #expect(out.allSatisfy { $0 >= 0 && $0 <= 255 })
+        }
+    }
+
     /// The graphics card and the CPU give nearly the same picture (the pack is palette indices chosen from it, so tiny differences rarely matter).
     @Test func directMLMatchesTheCPU() throws {
         let files = try #require(hdFiles)

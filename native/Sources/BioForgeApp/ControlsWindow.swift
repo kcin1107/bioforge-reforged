@@ -27,7 +27,7 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
         self.onPadChange = onPadChange
         let window = CaptureWindow(contentRect: NSRect(x: 0, y: 0, width: 790, height: 640),
                               styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-        window.title = "Controls"
+        window.title = L("Controls")
         window.contentMinSize = NSSize(width: 730, height: 320)
         super.init(window: window)
         window.delegate = self
@@ -40,6 +40,15 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// After a language change: the window's texts again, in the interface language.
+    func relabel() {
+        capturing = nil
+        buttons = [:]
+        window?.title = L("Controls")
+        window?.contentView = buildContent()
+        refresh()
+    }
+
     // MARK: layout
 
     private func buildContent() -> NSView {
@@ -47,7 +56,7 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
         grid.rowSpacing = 6
         grid.columnSpacing = 12
         var group = "", headers: [NSGridRow] = []
-        grid.addRow(with: ["", "Key", "Alternate", "Controller"].map { title -> NSTextField in
+        grid.addRow(with: ["", L("Key"), L("Alternate"), L("Controller")].map { title -> NSTextField in
             let label = NSTextField(labelWithString: title)
             label.textColor = .secondaryLabelColor
             return label
@@ -55,13 +64,13 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
         for c in KeyBindings.controls {
             if c.group != group {
                 group = c.group
-                let header = NSTextField(labelWithString: group)
+                let header = NSTextField(labelWithString: c.groupName)
                 header.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
                 let row = grid.addRow(with: [header])
                 row.topPadding = grid.numberOfRows > 1 ? 10 : 0
                 headers.append(row)
             }
-            let label = NSTextField(labelWithString: c.title)
+            let label = NSTextField(labelWithString: c.name)
             let slots = (0...Self.padSlot).map { slot -> NSButton in
                 let b = NSButton(title: "", target: self, action: #selector(beginCapture(_:)))
                 b.bezelStyle = .push
@@ -88,14 +97,14 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
         scroll.documentView = document
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
-        let note = NSTextField(wrappingLabelWithString: "Click a key, then press the new one. Delete clears it; Escape cancels. "
+        let note = NSTextField(wrappingLabelWithString: L("Click a key, then press the new one. Delete clears it; Escape cancels. "
             + "On a MacBook, Fn with the arrow keys gives Home, End, Page Up and Page Down. In combat, the direction keys attack; "
             + "hold the kick or punch key with a direction for the other attacks. On a controller, the left stick and directional pad "
-            + "are the directions; on the game's screens they move the pointer, A clicks and B goes back.")
+            + "are the directions; on the game's screens they move the pointer, A clicks and B goes back."))
         note.textColor = .secondaryLabelColor
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         note.translatesAutoresizingMaskIntoConstraints = false
-        let restore = NSButton(title: "Restore Defaults", target: self, action: #selector(restoreDefaults))
+        let restore = NSButton(title: L("Restore Defaults"), target: self, action: #selector(restoreDefaults))
         restore.bezelStyle = .push
         restore.translatesAutoresizingMaskIntoConstraints = false
 
@@ -130,9 +139,9 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
                 let pad = slot == Self.padSlot
                 let label = pad ? padBindings.button(id).map(gamepad.label) : nil
                 let bound = pad ? padBindings.button(id) != nil : bindings.key(id, slot: slot) != nil
-                if active { b.title = pad ? "Press a Button…" : "Press a Key…" }
-                else if pad && PadBindings.directions.contains(id) { b.title = "Stick / D-pad" }
-                else { b.title = pad ? label?.title ?? "None" : bindings.key(id, slot: slot).map(Self.name) ?? "None" }
+                if active { b.title = pad ? L("Press a Button…") : L("Press a Key…") }
+                else if pad && PadBindings.directions.contains(id) { b.title = L("Stick / D-pad") }
+                else { b.title = pad ? label?.title ?? L("None") : bindings.key(id, slot: slot).map(Self.name) ?? L("None") }
                 b.image = active ? nil : label?.image
                 b.bezelColor = active ? .controlAccentColor : nil
                 b.contentTintColor = active || bound ? nil : .tertiaryLabelColor
@@ -220,12 +229,12 @@ final class ControlsWindowController: NSWindowController, NSWindowDelegate {
         kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12",
     ]
 
-    /// What the key is called on this Mac's keyboard layout (so A on AZERTY shows as Q).
+    /// What the key is called on this Mac's keyboard layout (so A on AZERTY shows as Q), in the interface language.
     static func name(_ usage: UInt16) -> String {
-        guard let key = MacKeyCodes.keyCode(forUsage: usage) else { return "Key \(usage)" }
-        if let n = names[Int(key)] { return n }
+        guard let key = MacKeyCodes.keyCode(forUsage: usage) else { return L("Key {0}", usage) }
+        if let n = names[Int(key)] { return n.hasPrefix("Keypad ") && n != "Keypad Enter" ? L("Keypad {0}", String(n.dropFirst(7))) : L(n) }
         if let c = layoutCharacter(key) { return c }
-        return "Key \(key)"
+        return L("Key {0}", key)
     }
 
     private static func layoutCharacter(_ key: UInt16) -> String? {

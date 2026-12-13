@@ -62,7 +62,7 @@ extension SDLShell {
     var artTitle: String? {
         guard let b = artBuild else { return nil }
         let s = b.status
-        return s.preparing ? "Preparing \(b.scale)x Art" : "Building \(b.scale)x Art \(s.percent)%"
+        return s.preparing ? L("Preparing {0}x Art", b.scale) : L("Building {0}x Art {1}%", b.scale, s.percent)
     }
 
     /// F1's row: the scale is used at once (rooms without art are enlarged); a missing pack is offered.
@@ -79,9 +79,9 @@ extension SDLShell {
               environment["BIOFORGE_NO_ART_OFFER"] == nil, environment["BIOFORGE_SDL_SMOKE"] == nil,
               ![2, 4].contains(where: { PixelPackBuilder.isComplete(root: artRoot($0)) }) else { return }
         store.set(true, forKey: Self.artOfferedKey)
-        let pressed = Dialogs.box("Build high-resolution art?",
-                                  "BioForge can repaint the rooms and characters at 2x or 4x on this PC from your game files, keeping the original pixel-art look. It runs on the graphics card and takes about \(Self.buildMinutes) minutes on a GeForce GTX 1070 from 2016 (newer cards are faster), and about 115 MB (2x) or 300 MB (4x). You can play while it builds; rooms switch to the new art as they’re ready. You can also do this later: F1, High-Resolution Art.",
-                                  buttons: ["Build 2x", "Build 4x", "Not Now"], window: window, warning: false)
+        let pressed = Dialogs.box(L("Build high-resolution art?"),
+                                  L("BioForge can repaint the rooms and characters at 2x or 4x on this PC from your game files, keeping the original pixel-art look. It runs on the graphics card and takes about {0} minutes on a GeForce GTX 1070 from 2016 (newer cards are faster), and about 115 MB (2x) or 300 MB (4x). You can play while it builds; rooms switch to the new art as they’re ready. You can also do this later: F1, High-Resolution Art.", Self.buildMinutes),
+                                  buttons: [L("Build 2x"), L("Build 4x"), L("Not Now")], window: window, warning: false)
         guard pressed == 0 || pressed == 1 else { return }
         let scale = pressed == 0 ? 2 : 4
         store.set(scale, forKey: Self.artScaleKey)
@@ -97,10 +97,10 @@ extension SDLShell {
         guard canBuildArt, game != nil, artBuild?.scale != scale, !PixelPackBuilder.isComplete(root: artRoot(scale)) else { return }
         let older = FileManager.default.fileExists(atPath: artRoot(scale).appendingPathComponent("complete").path)
         let pressed = older
-            ? Dialogs.box("Update the \(scale)x art?", "This version of BioForge makes smoother edges and adds monitor art. It rebuilds the \(scale)x art on this PC; you can keep playing while it builds.",
-                          buttons: ["Build", "Not Now"], window: window, warning: false)
-            : Dialogs.box("Build \(scale)x art?", "The art is made on this PC’s graphics card from your game files. You can keep playing while it builds, and rooms switch to the new art as they’re ready. It takes about \(Self.buildMinutes) minutes on a GeForce GTX 1070 from 2016 (newer cards are faster), and about \(scale == 2 ? 115 : 300) MB of disk space.",
-                          buttons: ["Build", "Not Now"], window: window, warning: false)
+            ? Dialogs.box(L("Update the {0}x art?", scale), L("This version of BioForge makes smoother edges and adds monitor art. It rebuilds the {0}x art on this PC; you can keep playing while it builds.", scale),
+                          buttons: [L("Build"), L("Not Now")], window: window, warning: false)
+            : Dialogs.box(L("Build {0}x art?", scale), L("The art is made on this PC’s graphics card from your game files. You can keep playing while it builds, and rooms switch to the new art as they’re ready. It takes about {0} minutes on a GeForce GTX 1070 from 2016 (newer cards are faster), and about {1} MB of disk space.", Self.buildMinutes, scale == 2 ? 115 : 300),
+                          buttons: [L("Build"), L("Not Now")], window: window, warning: false)
         if pressed == 0 { startArtBuild(scale: scale) }
     }
 
@@ -145,7 +145,7 @@ extension SDLShell {
         if let failure = s.failure {
             log.error("art", "\(b.scale)x build: \(failure)")
             playLog.note("art build \(b.scale)x failed: \(failure)")
-            Dialogs.box("The \(b.scale)x art couldn’t be built.", failure, window: window)
+            Dialogs.box(L("The {0}x art couldn’t be built.", b.scale), failure, window: window)
         } else if !b.cancelled {
             playLog.note("art build \(b.scale)x finished")
         }

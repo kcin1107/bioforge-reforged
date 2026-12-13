@@ -165,7 +165,30 @@ The package holds:
 - `native/package/README.txt`, `NOTICES.txt` and `licenses/` (SDL's zlib, HIDAPI and yuv2rgb notices, Swift's Apache 2.0 with
   the runtime exception, ICU's Unicode licence).
 
-It holds no game data and no art model. `native/dist` is ignored by git, and nothing is uploaded.
+It holds no game data and no art model. `native/dist` is ignored by git.
+
+#### In CI (GitHub Actions)
+
+`.github/workflows/linux-appimage.yml` builds both AppImages on native Linux runners (`ubuntu-24.04` for x86_64,
+`ubuntu-24.04-arm` for aarch64), so no Mac is needed. It runs on pull requests and pushes to `main` that touch `native/`, on
+`v*` tags and by hand. `native/package/linux/ci.sh` does the host side of `package-linux.sh` (the same pinned downloads and
+`package/linux/build.sh`, in `swift:6.4-jammy` through docker). There is no game data in CI, so there is no smoke run: the build's
+library check runs, and the script fails if the AppImage holds any game file or a missing library. Each job uploads
+`BioForge-x86_64.AppImage` or `BioForge-aarch64.AppImage` as an artifact. On a `v*` tag they are also added to that tag's release
+under those names (the release is created as a draft if it does not exist). `SHA256SUMS.txt` is not touched: it also lists the Mac
+and Windows downloads. The SDL and runtime pins are in both `package-linux.sh` and `ci.sh`: change them together.
+
+### Windows in CI
+
+`.github/workflows/windows.yml` runs on a `windows-2022` runner for pushes to `main` and pull requests that touch `native/`. It sets up
+Swift, the Visual Studio environment and the pinned SDL3 (`SDL_VERSION` and `SDL_SHA256` in the workflow: change them with the
+other pins), runs `native/package-windows.ps1 -NoSmoke` (the art model is converted with a CPU PyTorch; `native/dist/cache` is cached),
+runs the smoke run of the unzipped `BioForgeSDL.exe` with a bare `PATH` (the same frame digest as the Mac and Linux), and runs
+`swift test` and the ONNX Runtime art tests. The game data is a private copy: `game/app`'s `Bioforge` and `GAMEDAT` zipped, encrypted
+with `openssl enc -aes-256-cbc -pbkdf2 -iter 200000`, and attached as `bioforge-data.zip.enc` to this private repository's `ci-data`
+release (pinned by `DATA_SHA256` in the workflow); the passphrase is the repository secret `BIOFORGE_DATA_PASSPHRASE`. Never copy that
+release to the public repository. Without the secret (a fork's pull request) the data steps are skipped. The runner has no DirectX 12
+graphics card, so the DirectML tests are skipped there and `aFourTimesPictureOnTheCPU` covers the ONNX Runtime CPU path. The zip is uploaded as the workflow artifact `BioForge-windows-x64`; nothing is released.
 
 ### Windows package
 

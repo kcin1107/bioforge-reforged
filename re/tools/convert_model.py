@@ -1,6 +1,6 @@
 """Converts the 4x model used for High-Resolution Art to Core ML, for the app to build the art pack itself (PixelPack.swift).
 
-    <venv with torch, spandrel, coremltools>/bin/python -I re/tools/convert_model.py 4x_HDCube_200k.pth OUT_DIR
+    <venv with torch, spandrel, coremltools>/bin/python -I re/tools/convert_model.py 4xHDcubeDigital-A.pth OUT_DIR
 
 Writes OUT_DIR/HDCube.mlmodelc (compiled with xcrun coremlcompiler). Input "image": 1x3xHxW float RGB in 0..1, the 70 sizes of
 PixelPackBuilder.bucket: H 32, 64, ..., 192, 200 by W 32, 64, ..., 320 (a room crop or a texture, padded to one);
@@ -21,7 +21,7 @@ def main():
     shape = ct.EnumeratedShapes(shapes=sizes, default=(1, 3, 64, 64))      # fixed shapes run on the Neural Engine
     ml = ct.convert(traced, inputs=[ct.TensorType(name='image', shape=shape)], outputs=[ct.TensorType(name='upscaled')],
                     convert_to='mlprogram', compute_precision=ct.precision.FLOAT16, minimum_deployment_target=ct.target.macOS14)
-    ml.short_description = '4x_HDCube_200k (github.com/Venomalia/HDcube): the guide for High-Resolution Art'
+    ml.short_description = '4xHDcubeDigital-A (github.com/Venomalia/HDcube): the guide for High-Resolution Art'
     os.makedirs(sys.argv[2], exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pkg = os.path.join(tmp, 'HDCube.mlpackage')

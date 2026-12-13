@@ -67,7 +67,7 @@ py -3.10 -m venv ..\re\.venv
 ..\re\.venv\Scripts\python.exe -m pip install spandrel onnx onnxruntime-directml numpy pillow
 .\package-windows.ps1 -HdPython ..\re\.venv\Scripts\python.exe -NoSmoke      # downloads and checks the model and the runtime, converts the model
 New-Item -ItemType Directory -Force ThirdParty\onnxruntime | Out-Null
-Copy-Item dist\cache\microsoft.ml.onnxruntime.directml.1.24.4\runtimes\win-x64\native\onnxruntime.dll, dist\cache\microsoft.ai.directml.1.15.4\bin\x64-win\DirectML.dll, dist\cache\onnx\HDCube.onnx ThirdParty\onnxruntime
+Copy-Item dist\cache\microsoft.ml.onnxruntime.directml.1.24.4\runtimes\win-x64\native\onnxruntime.dll, dist\cache\microsoft.ai.directml.1.15.4\bin\x64-win\DirectML.dll, dist\cache\onnx4a\HDCube.onnx ThirdParty\onnxruntime
 $env:BIOFORGE_HD_MODEL = "$PWD\ThirdParty\onnxruntime\HDCube.onnx"; $env:BIOFORGE_ORT_DIR = "$PWD\ThirdParty\onnxruntime"
 swift test --filter "OnnxUpscalerTests|SDLArtTests|PixelPack"
 ```
@@ -126,7 +126,7 @@ If something fails:
 - **`-Xlinker` flags rejected** (`/SUBSYSTEM:WINDOWS`, `/ENTRY:mainCRTStartup`, the `.res` file): report the exact message; the fallback is a console build without the three flags, noted in the report.
 - **A DLL not found, or the smoke run fails with exit code `-1073741515` (0xC0000135, a DLL missing)**: report the DLL list the script printed; `dumpbin /dependents` on the unzipped files shows which one.
 
-With High-Resolution Art (the default; `-NoArt` leaves it out) the zip also holds `onnxruntime.dll`, `DirectML.dll`, `HDCube.onnx`, `HDcube-LICENSE.txt` and their licences, about 100 MB more, and the smoke run in the bare folder then also prints `hd smoke: provider DirectML frames 8`: the packaged runtime built eight textures on the graphics card. The first package needs `-HdPython` once (above) to convert the model; later runs reuse `dist\cache\onnx\HDCube.onnx`.
+With High-Resolution Art (the default; `-NoArt` leaves it out) the zip also holds `onnxruntime.dll`, `DirectML.dll`, `HDCube.onnx`, `HDcube-LICENSE.txt` and their licences, about 100 MB more, and the smoke run in the bare folder then also prints `hd smoke: provider DirectML frames 8`: the packaged runtime built eight textures on the graphics card. The first package needs `-HdPython` once (above) to convert the model; later runs reuse `dist\cache\onnx4a\HDCube.onnx`.
 
 Report the DLL list, the zip's size, the smoke lines and every change made. Don't upload the zip anywhere.
 

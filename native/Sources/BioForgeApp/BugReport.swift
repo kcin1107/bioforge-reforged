@@ -26,7 +26,7 @@ extension AppDelegate {
     @objc func showAbout() {
         let centred = NSMutableParagraphStyle()
         centred.alignment = .center
-        let credits = NSAttributedString(string: Self.legalNotice, attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+        let credits = NSAttributedString(string: L(Self.legalNotice), attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
                                                                                 .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: centred])
         NSApp.orderFrontStandardAboutPanel(options: [.applicationVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "development build",
                                                      .version: Self.buildDetail, .credits: credits])
@@ -40,10 +40,10 @@ extension AppDelegate {
         reportOpen = true
         updateSuspended()
         let ask = NSAlert()
-        ask.messageText = "BioForge quit unexpectedly last time."
-        ask.informativeText = "A bug report can include the crash report, the log and a recording of that game, so it can be replayed."
-        ask.addButton(withTitle: "Make a Bug Report…")
-        ask.addButton(withTitle: "Not Now")
+        ask.messageText = L("BioForge quit unexpectedly last time.")
+        ask.informativeText = L("A bug report can include the crash report, the log and a recording of that game, so it can be replayed.")
+        ask.addButton(withTitle: L("Make a Bug Report…"))
+        ask.addButton(withTitle: L("Not Now"))
         ask.beginSheetModal(for: window) { [self] answer in
             reportOpen = false
             updateSuspended()
@@ -55,18 +55,18 @@ extension AppDelegate {
         reportOpen = true                               // switching apps and back must not unpause it (updateSuspended)
         updateSuspended()
         let ask = NSAlert()
-        ask.messageText = "Report a Bug"
-        ask.informativeText = "BioForge will make a zip file with where you are in the game, a recent log, a save of this moment and a recording of your inputs so the problem can be replayed. Nothing is sent anywhere: you attach the file yourself. Say what went wrong (optional):"
+        ask.messageText = L("Report a Bug")
+        ask.informativeText = L("BioForge will make a zip file with where you are in the game, a recent log, a save of this moment and a recording of your inputs so the problem can be replayed. Nothing is sent anywhere: you attach the file yourself. Say what went wrong (optional):")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 72))
-        field.placeholderString = "What happened?"
+        field.placeholderString = L("What happened?")
         ask.accessoryView = field
-        ask.addButton(withTitle: "Create Report")
-        ask.addButton(withTitle: "Cancel")
+        ask.addButton(withTitle: L("Create Report"))
+        ask.addButton(withTitle: L("Cancel"))
         ask.beginSheetModal(for: window) { [self] answer in
             defer { reportOpen = false; updateSuspended() }
             guard answer == .alertFirstButtonReturn else { return }
             do { revealReport(try writeReport(comment: field.stringValue)) } catch {
-                showAlert("The report couldn’t be created.", error.localizedDescription)
+                showAlert(L("The report couldn’t be created."), error.localizedDescription)
             }
         }
     }

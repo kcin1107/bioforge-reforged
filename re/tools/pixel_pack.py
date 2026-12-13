@@ -2,7 +2,7 @@
 `--out`. The app builds the same pack itself (PixelPack.swift, with the model converted by convert_model.py); this is the reference and the
 route for hand fixes (--export, --overrides).
 
-    <venv with torch, spandrel, numpy, pillow>/bin/python -I re/tools/pixel_pack.py --model 4x_HDCube_200k.pth --all
+    <venv with torch, spandrel, numpy, pillow>/bin/python -I re/tools/pixel_pack.py --model 4xHDcubeDigital-A.pth --all
 
 Output (never committed, it is derived from the game's art): rooms/<CAM>/<ENTRY>.<frame>.frm, monitors/<CAM>/<ENTRY>.<frame>.frm (MONITORS/*.CAM:
 the entry named like the file is the screen's background, filtered like a room's; the screen's other elements are drawn plain-doubled, so they are
@@ -291,7 +291,7 @@ def level_rooms(level):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('--model', help='a 4x model spandrel can load (the pack was made with 4x_HDCube_200k)')
+    a.add_argument('--model', help='a 4x model spandrel can load (the pack was made with 4xHDcubeDigital-A)')
     a.add_argument('--onnx', help='instead of --model: the model as ONNX (convert_onnx.py), run by ONNX Runtime, as the Windows build does')
     a.add_argument('--provider', choices=('DML', 'CPU'), default='DML', help='with --onnx: DirectML (the GPU, Windows) or the CPU')
     a.add_argument('--scale', type=int, choices=(2, 4), default=2)

@@ -2128,6 +2128,10 @@ Engine (`re/interp/monitor.py`, wired in `world.py`; recovered from 10d0, 1250, 
 - Button text goes into the label `xxxL` with the same first 3 letters (`FUN_1250_1f81`).
   The label image's first pixels hold its style (`FUN_1260_0891`): px[0..4] = text colours for
   states 1..5, px[5] = font number. Text is centred in the label (`FUN_1260_0a0a`).
+- Letter spacing: `FUN_1278_0277` loads every font with character spacing 1 (font +6) and line gap 0 (+8); labels (`FUN_11f0_1377` less
+  the last space) and lists (`FUN_1268_1589`) both add it after each glyph. The ports drew 0 until 2026-12-12; a DOSBox
+  screenshot of the difficulty dialog has the fixed ports' letter positions (EASY starts 38 px into its button, MEDIUM 32). Lists wrap when the glyphs with their spaces pass
+  the width. ASSUMPTION: the last word of a paragraph wraps by the same rule; the original lets its final letter run over.
 - Text args `ENGLISH/FFRENCH/GGERMAN` (`FUN_1120_03d2`): use `/<lang>`, else `/E`, else the
   whole string; a leading `/x` marker is dropped, and text stops at the next `/`.
   (2026-11-18) `<lang>` is the `language=` character of INSTALL.OPT, read once at start-up (1150.c ~369, `[50c6]`); the strings
@@ -4123,6 +4127,105 @@ Findings (not live checks against the original; this path has no original to mat
 - Text (labels, lists, credits, the journal, captions, subtitles) is drawn at the target scale in the game's own fonts with the same layout, each font pixel an s x s block (`HDText.scaledGlyph`, one function). A comparison against MMPX-smoothed glyphs was made; the blocky look was chosen as the faithful one.
 - Live camera viewports in monitors are computed at 320x200 exactly as before, then enlarged. A flic with a caption is the flic enlarged under a full-resolution caption; a flic without one stays 320x200.
 - Without a pack, every monitor, options and caption frame at 2x and 4x equals the 320x200 frame enlarged (HiResScreensTests).
+
+### HDcube versions compared (2026-11-29, evaluation only)
+
+- **Why.** v1 was picked while it was still CC0, and no other HDcube version had been tried. Candidates from github.com/Venomalia/HDcube at commit
+  3c54c279db572a22c80f341aeedf6639c39ad238 (2026-10-31), kept outside the repo. SHA-256:
+  - v4Digital `4xHDcubeDigital-A.pth`: f3a0279812ffca9995bbce77a994231dc0144963e59b1e324b84f569e246142e
+  - v4Digital `4xHDcubeDigital-B.pth`: 93e613e44136c62450c932f25fb3d9a63ae42382a94497b9a03ff5101ee10759
+  - v3 `4xHDcube3_500k.pth`: fdffd8999df0f99d581888f78acb29e1c32f72f791691a29fcaa421319acc131
+  - v1 (the pin in `build-app.sh`): c696eddb2fe313613978c4fe5a10a17e8670d85487e35b304d87fc16df4a7694
+
+  Not tried: v2, the Compact and DigitalCompact models (other architectures), and HDcube4-A/B (sold on Ko-fi).
+- **Same network.** spandrel loads all four as the same ESRGAN RRDBNet: 4x, 16,697,987 parameters. v4's README says Real-ESRGAN, which is
+  the training method, not a different network. So `pixel_pack.py`, `convert_model.py` and `convert_onnx.py` take them unchanged.
+- **Method.** `pixel_pack.py` unchanged (torch on MPS) on the bake-off rooms and LEX.EOR's textures, at 2x and 4x. Each room is composed from
+  its pack (frame 0 of every entry, by depth); the share of palette indices that differ is counted over the whole room. For MDTORSF, only
+  texels opaque in both masks count.
+
+  Share of pixels changed, as "against plain doubling / against v1". v1's column is against plain doubling only.
+
+  | 2x | v1 | v4Digital A | v4Digital B | v3 |
+  |---|---|---|---|---|
+  | CE11 | 30.1 | 27.2 / 33.3 | 25.7 / 33.9 | 29.6 / 30.3 |
+  | BCH1 | 22.2 | 22.3 / 27.5 | 19.0 / 25.7 | 20.5 / 22.2 |
+  | CTR1 | 28.2 | 25.7 / 28.2 | 25.0 / 30.3 | 28.1 / 28.3 |
+  | TWR1 | 17.1 | 15.9 / 19.4 | 15.6 / 19.3 | 16.0 / 16.4 |
+  | TUN1 | 27.3 | 24.3 / 25.9 | 21.9 / 29.1 | 27.3 / 31.1 |
+  | MDTORSF | 24.2 | 20.2 / 19.3 | 21.3 / 22.6 | 30.2 / 30.5 |
+
+  | 4x | v1 | v4Digital A | v4Digital B | v3 |
+  |---|---|---|---|---|
+  | CE11 | 31.5 | 29.2 / 36.0 | 28.0 / 36.1 | 30.4 / 32.9 |
+  | BCH1 | 23.4 | 23.9 / 29.4 | 21.3 / 27.3 | 21.7 / 24.0 |
+  | CTR1 | 29.5 | 27.3 / 31.1 | 27.2 / 32.8 | 29.2 / 30.7 |
+  | TWR1 | 18.4 | 17.4 / 21.0 | 18.0 / 21.3 | 17.7 / 18.7 |
+  | TUN1 | 28.6 | 26.2 / 29.1 | 24.4 / 31.7 | 28.2 / 33.1 |
+  | MDTORSF | 25.3 | 21.2 / 20.7 | 23.6 / 25.0 | 30.6 / 31.4 |
+
+  Every candidate repaints 16-36% of v1's pixels, about as many as v1 changes against plain doubling. Switching would change the look, not
+  refine it.
+- **Model time.** The network is the same, so the time is too:
+  - torch on MPS: 147-149 ms per call over 337 calls (0.50-0.54 s for a 320x200 crop, 63-69 ms for a texture) at either scale;
+  - Swift bench at 4x on the Neural Engine: v1 0.115 s per frame, A 0.116, B 0.116, v3 0.115;
+  - Swift bench on the CPU alone: v1 0.300, A 0.334, B 0.334, v3 0.316. A, B and v1 come from one quiet rerun; runs that overlapped
+    other jobs were dropped.
+
+  The bench used `PACK_BENCH_MODEL2` and the variants `cpu,ane,alt-cpu,alt-ane`, with `-Xswiftc -enable-testing`; a release
+  `swift test` fails to build without it.
+- **Conversion.**
+  - `convert_model.py` converts each candidate with all 70 input sizes, in about 135 s.
+  - `convert_onnx.py` passes its 1e-4 check against PyTorch. Largest differences: A 5.0e-6, B 1.6e-5, v3 1.3e-5.
+  - On the Neural Engine each candidate changes 3.0-3.7% of indices against its own CPU build (v1: 2.7%). Against v1's CPU build: A
+    27.4%, B 28.6%, v3 27.6%.
+- **What the sheets show (4x close-ups; 2x looks the same, smaller):**
+  - **BCH1 "05":** v1 draws a clean "0" but its "5" dissolves into the hull grime. A gives both digits solid strokes. v3 has soft but
+    readable digits. B leaves streaks inside the "0" and a comb-like edge under the "5".
+  - **Dither (BCH1 water, CE11 light beam):** v1 smooths the dither into soft blobs. A keeps it as fine grain. B and v3 turn it
+    into flat patches with hard edges, v3 the largest and blotchiest.
+  - **Edges (CE11 crack, TUN1 wall, CTR1 consoles):**
+    - v1's edges are the noisiest.
+    - A has the cleanest crack lines and block edges.
+    - B is sharper but adds speckle and streaks, for example on the CE11 floor grating.
+    - v3 is softer, and merges some TUN1 blocks.
+  - **Lex's torso (MDTORSF):** A is the smoothest, with slight banding on the chest gradients. B adds a hair-like grain to the skin of the
+    arm. v3 has fine noise in the highlights.
+- **Sheets** (in `re/out/upscale_test/hdcube_versions/`, not in git):
+  - `{2x,4x}/<ROOM>_v1_vs_<A|B|v3>.png`: the room, v1 beside one candidate;
+  - `{2x,4x}/<ROOM>_all.png`: plain enlargement and all four in a row;
+  - `{2x,4x}/<ROOM>_closeup_<area>.png`: close-ups of the "05", the ships, the water, the crack, the floor, the consoles, the planet, the
+    wall and the torso;
+  - `pack_bench/4x/`: the bench folders and summaries.
+- **README screenshots redone.** The website's scratch capture tool (ShotTool: a new game, a save or `full_run.json` stepped tick by tick)
+  was rebuilt from that session's transcript, with two additions: `--park`, which puts the pointer in the corner as `BIOFORGE_SHOT` does,
+  and `--gamma`. It reproduces all six `docs/images/*-original.png` exactly, with these settings:
+
+  | Picture | Source | Tick | Other settings |
+  |---|---|---|---|
+  | canyon | save "17 landpad" | 150 | |
+  | platform | save "22 platform" | 150 | |
+  | fight | new game, key holds `9400-9410:4d,9410-9480:50` | 9630 | |
+  | Caynan | `full_run.json` | 12820 | |
+  | journal | save "04 tower", J at tick 10 | 140 | park 70, gamma 40 |
+  | options | save "04 tower", O at tick 155 | 285 | park 175, gamma 50 |
+
+  Packs for those cameras (BCH9, PLT4, CE31, CE12, TWR1), all textures and the PIMM, LGBK, OPTS and MONBG monitors were built per model at
+  4x. v1's pictures come within 0.8-1.3% of the README's 4x ones (torch against the app's Core ML). The README journal predates monitor
+  art in the pack, so its background is plain-enlarged there. Sheets with v1, A, B and v3 are in `readme/`. Full-screen, the four are
+  close; the differences above need a close look.
+- **Decision (2026-12-13): switched to v4Digital A.** Venomalia gave full permission to ship it in place of v1 (Nick, 2026-12-13). Done:
+  `native/build-app.sh` and `package-windows.ps1` pin commit 3c54c279 and SHA-256 f3a02798...; `convert_model.py` (Core ML, 33 MB) and
+  `convert_onnx.py` (ONNX check 5.1e-6 against 1e-4) run unchanged; the pack `version` is 4 and a run deletes frames without a
+  matching `model` stamp, since the files of the old model look the same as new ones; the converted-model caches are renamed
+  (`model4a`, `onnx4a`) so an old v1 conversion is never reused. Not done here: looking at a full A pack in play.
+- Before the switch, the recommendation was: stay on v1 and ask Venomalia.
+  - A gives the cleanest painted markings and edges, keeps dithering as grain instead of blobs or flat patches, costs the same model time
+    and converts unchanged.
+  - B invents texture. v3 flattens dithered areas. Neither beats v1 clearly.
+  - Venomalia's written permission covers only the converted v1, so shipping A needs permission for its Core ML and ONNX conversions first.
+  - Before switching, also look at a full A pack in play, since about 30% of pixels change, and bump the pack version so existing packs
+    rebuild.
 
 ## Difficulty: every use, and Medium and Hard checked (2026-11-19, both ports; from the decompile and scripts)
 

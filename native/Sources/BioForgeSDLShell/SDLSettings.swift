@@ -31,17 +31,20 @@ final class SettingsAdapter: SettingsScreenHost {
     }
 
     /// Only while General MIDI is chosen without a SoundFont to play it (the log names the folders).
-    var musicNote: String? { shell.settings.musicDevice == .generalMIDI && !shell.audio.generalMIDIAvailable ? "No SoundFont (.sf2) found: AdLib plays. See the log." : nil }
+    var musicNote: String? { shell.settings.musicDevice == .generalMIDI && !shell.audio.generalMIDIAvailable ? L("No SoundFont (.sf2) found: AdLib plays. See the log.") : nil }
 
     var muted: Bool {
         get { shell.audio.muted }
         set { shell.audio.muted = newValue; shell.store.set(newValue, forKey: SDLShell.mutedKey) }
     }
 
+    /// The game's language, or "S": Spanish texts with the game in English (UIText).
     var language: String {
-        get { shell.settings.language }
+        get { UIText.language }
         set {
-            if let w = shell.session?.world { w.setLanguage(newValue) } else { shell.settings.language = newValue; shell.settings.persist() }
+            let chosen = UIText.choose(newValue, store: shell.store)
+            if let w = shell.session?.world { w.setLanguage(chosen.game) } else { shell.settings.language = chosen.game; shell.settings.persist() }
+            UIText.language = chosen.interface
             shell.playLog.note("language \(newValue)")
         }
     }
@@ -62,7 +65,7 @@ final class SettingsAdapter: SettingsScreenHost {
     var artNote: String? {
         guard let b = shell.artBuild else { return nil }
         let s = b.status
-        return s.preparing ? "Preparing \(b.scale)x art. Return stops." : "Building \(b.scale)x art: \(s.percent)%. Return stops."
+        return s.preparing ? L("Preparing {0}x art. Return stops.", b.scale) : L("Building {0}x art: {1}%. Return stops.", b.scale, s.percent)
     }
 
     func stopArtBuild() { shell.stopArtBuild() }
@@ -86,9 +89,17 @@ final class SettingsAdapter: SettingsScreenHost {
     func keyName(_ usage: UInt16) -> String {
         let scancode = SDL_Scancode(rawValue: numericCast(usage))
         let name = String(cString: SDL_GetKeyName(SDL_GetKeyFromScancode(scancode, 0, false)))
-        if !name.isEmpty { return name }
+        if !name.isEmpty { return Self.translated(name) }
         let fallback = String(cString: SDL_GetScancodeName(scancode))
-        return fallback.isEmpty ? "Key 0x\(String(usage, radix: 16))" : fallback
+        return fallback.isEmpty ? L("Key {0}", "0x" + String(usage, radix: 16)) : Self.translated(fallback)
+    }
+
+    /// SDL's English key name in the interface language: the keypad, the modifiers and the named keys; letters and symbols as they are.
+    static func translated(_ name: String) -> String {
+        guard UIText.language != "E" else { return name }
+        if name.hasPrefix("Keypad "), name != "Keypad Enter" { return L("Keypad {0}", String(name.dropFirst(7))) }
+        if name == "Delete" { return L("Forward Delete") }          // SDL's Delete is the Mac's Forward Delete (the Mac's Delete is Backspace)
+        return L(name)
     }
 
     func padLabel(_ b: PadButton) -> String { shell.pad.label(b) }

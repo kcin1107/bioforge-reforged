@@ -32,28 +32,28 @@ cp "$bin/BioForgeApp" "$app/Contents/MacOS/BioForge"
 # The debug symbols stay outside the bundle, so a crash report from this build can be symbolicated (keep BioForge.app.dSYM with the build you hand out).
 rm -rf build/BioForge.app.dSYM
 dsymutil "$bin/BioForgeApp" -o build/BioForge.app.dSYM 2>/dev/null
-# The model for View > High-Resolution Art (4x_HDCube_200k by Venomalia, pinned to a commit and checked), converted to Core ML by
+# The model for View > High-Resolution Art (4xHDcubeDigital-A (HDcube v4Digital) by Venomalia, pinned to a commit and checked), converted to Core ML by
 # re/tools/convert_model.py with BIOFORGE_ML_PYTHON (a Python with torch, spandrel and coremltools). Without it a development build has no
 # model and can't build the art. Its licence allows redistributing the original file only, unmodified; the author, Venomalia, gave
-# permission on 2026-11-21 to ship this converted copy in BioForge (docs/hd-art.md). A signed build must include it: from
+# permission (2026-11-21, and for v4Digital A on 2026-12-13) to ship this converted copy in BioForge (docs/hd-art.md). A signed build must include it: from
 # BIOFORGE_ML_PYTHON or, without it, the converted copy already in build/cache.
-model_commit=dbbe8c0fbf348ddf032da8391f367e615e538ca1
-model_sha256=c696eddb2fe313613978c4fe5a10a17e8670d85487e35b304d87fc16df4a7694
+model_commit=3c54c279db572a22c80f341aeedf6639c39ad238
+model_sha256=f3a0279812ffca9995bbce77a994231dc0144963e59b1e324b84f569e246142e
 cache=build/cache
 if [ "$identity" != - ] && [ -z "${BIOFORGE_ML_PYTHON:-}" ]; then
-    if [ ! -d "$cache/model2/HDCube.mlmodelc" ] || [ ! -f "$cache/HDcube-LICENSE.txt" ]; then
+    if [ ! -d "$cache/model4a/HDCube.mlmodelc" ] || [ ! -f "$cache/HDcube-LICENSE.txt" ]; then
         echo "A signed build needs the art model: set BIOFORGE_ML_PYTHON (docs/hd-art.md)" >&2; exit 1
     fi
-    cp -R "$cache/model2/HDCube.mlmodelc" "$cache/HDcube-LICENSE.txt" "$app/Contents/Resources/"
+    cp -R "$cache/model4a/HDCube.mlmodelc" "$cache/HDcube-LICENSE.txt" "$app/Contents/Resources/"
 elif [ -n "${BIOFORGE_ML_PYTHON:-}" ]; then
     mkdir -p "$cache"
-    if [ ! -f "$cache/4x_HDCube_200k.pth" ] || ! echo "$model_sha256  $cache/4x_HDCube_200k.pth" | shasum -a 256 -c - >/dev/null 2>&1; then
-        curl -fsSL -o "$cache/4x_HDCube_200k.pth" "https://raw.githubusercontent.com/Venomalia/HDcube/$model_commit/v1/4x_HDCube_200k.pth"
-        echo "$model_sha256  $cache/4x_HDCube_200k.pth" | shasum -a 256 -c - >/dev/null
+    if [ ! -f "$cache/4xHDcubeDigital-A.pth" ] || ! echo "$model_sha256  $cache/4xHDcubeDigital-A.pth" | shasum -a 256 -c - >/dev/null 2>&1; then
+        curl -fsSL -o "$cache/4xHDcubeDigital-A.pth" "https://raw.githubusercontent.com/Venomalia/HDcube/$model_commit/v4Digital/4xHDcubeDigital-A.pth"
+        echo "$model_sha256  $cache/4xHDcubeDigital-A.pth" | shasum -a 256 -c - >/dev/null
     fi
     [ -f "$cache/HDcube-LICENSE.txt" ] || curl -fsSL -o "$cache/HDcube-LICENSE.txt" "https://raw.githubusercontent.com/Venomalia/HDcube/$model_commit/LICENSE"
-    [ -d "$cache/model2/HDCube.mlmodelc" ] || "$BIOFORGE_ML_PYTHON" -I ../re/tools/convert_model.py "$cache/4x_HDCube_200k.pth" "$cache/model2" >/dev/null
-    cp -R "$cache/model2/HDCube.mlmodelc" "$cache/HDcube-LICENSE.txt" "$app/Contents/Resources/"
+    [ -d "$cache/model4a/HDCube.mlmodelc" ] || "$BIOFORGE_ML_PYTHON" -I ../re/tools/convert_model.py "$cache/4xHDcubeDigital-A.pth" "$cache/model4a" >/dev/null
+    cp -R "$cache/model4a/HDCube.mlmodelc" "$cache/HDcube-LICENSE.txt" "$app/Contents/Resources/"
 else
     echo "BIOFORGE_ML_PYTHON is not set: building without the High-Resolution Art model" >&2
 fi

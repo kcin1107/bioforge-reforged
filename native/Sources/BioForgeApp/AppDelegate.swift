@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var room: (compositor: Compositor, camera: Camera?, stage: Stage?)?
     private var link: CADisplayLink?
     private var animTime = 0.0, lastStamp = 0.0, paused = false
+    private let emptyTitle = NSTextField(labelWithString: ""), emptyHint = NSTextField(labelWithString: ""), emptyButton = NSButton(title: "", target: nil, action: nil)
     private let pauseItem = NSMenuItem(title: "Pause Animation", action: #selector(togglePause), keyEquivalent: " ")
     private static let tickRate = 30.0
     private enum Mode { case game, viewer }
@@ -79,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let muteItem = NSMenuItem(title: "Mute", action: #selector(toggleMute), keyEquivalent: "m")
     private let gmItem = NSMenuItem(title: "General MIDI", action: #selector(chooseMusicDevice(_:)), keyEquivalent: "")
     private let adlibItem = NSMenuItem(title: "AdLib", action: #selector(chooseMusicDevice(_:)), keyEquivalent: "")
-    private let languageItems = [("E", "English"), ("G", "Deutsch"), ("F", "Français")].map { code, title in
+    private let languageItems = UIText.choices.map { code, title in
         let item = NSMenuItem(title: title, action: #selector(chooseLanguage(_:)), keyEquivalent: ""); item.representedObject = code; return item
     }
     private let keyLog = Logger(subsystem: "BioForge", category: "keys")
@@ -120,6 +121,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         gamepad.onEvent = { [weak self] in self?.handlePad($0) }
         gamepad.onStick = { [weak self] in self?.movePointerWithPad($0, $1) }
         gamepad.start()
+        UIText.language = UIText.current(game: UIText.gameLanguage(store: UserDefaults.standard), store: UserDefaults.standard)
+        UserDefaults.standard.set(false, forKey: "NSFullScreenMenuItemEverywhere")      // the View menu has its own, in the interface language
+        audio.muted = UserDefaults.standard.bool(forKey: Self.mutedKey)
+        let defaults = UserDefaults.standard
+        view.artScale = defaults.object(forKey: Self.artScaleKey) as? Int ?? (defaults.bool(forKey: Self.highResKey) || ProcessInfo.processInfo.environment["BIOFORGE_HD"] != nil ? 2 : 0)
         buildMenu()
         buildWindow()
         let savedPath = UserDefaults.standard.string(forKey: Self.defaultsKey)
@@ -172,14 +178,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.center()
         window.setFrameAutosaveName("MainWindow")
 
-        let label = NSTextField(labelWithString: "Choose your BioForge game folder")
+        let label = emptyTitle
         label.font = .preferredFont(forTextStyle: .title2)
-        let hint = NSTextField(labelWithString: "The folder that contains BIOFORGE.EXE and ROOMS. Game data is never bundled with the app.")
+        let hint = emptyHint
         hint.textColor = .secondaryLabelColor
         emptyProblem.alignment = .center
         emptyProblem.preferredMaxLayoutWidth = 520
         emptyProblem.isHidden = true
-        let button = NSButton(title: "Open Game Folder…", target: self, action: #selector(openGameFolder))
+        let button = emptyButton
+        button.target = self
+        button.action = #selector(openGameFolder)
+        relabelEmptyState()
         button.bezelStyle = .rounded
         button.keyEquivalent = "\r"
         emptyState.orientation = .vertical
@@ -210,7 +219,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     // MARK: menu
 
+    /// Called again after a language change: the items kept across calls leave their old menus first.
     private func buildMenu() {
+        for i in [pauseItem, viewerItem, tickItem, godItem, editorCursorItem, muteItem, gmItem, adlibItem, aspectItem, readableItem,
+                  buildStatusItem, stopBuildItem, showBuildItem] + languageItems + artItems { i.menu?.removeItem(i) }
         let main = NSMenu()
         func add(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
             let item = NSMenuItem(); main.addItem(item)
@@ -225,49 +237,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         let name = "BioForge"
         _ = add(name, [
-            { let a = item("About \(name)", #selector(showAbout)); a.target = self; return a }(), .separator(),
-            { let s = item("Settings…", #selector(showSettings), ","); s.target = self; return s }(), .separator(),
-            item("Hide \(name)", #selector(NSApplication.hide(_:)), "h"),
-            item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
-            item("Show All", #selector(NSApplication.unhideAllApplications(_:))), .separator(),
-            item("Quit \(name)", #selector(NSApplication.terminate(_:)), "q"),
+            { let a = item(L("About {0}", name), #selector(showAbout)); a.target = self; return a }(), .separator(),
+            { let s = item(L("Settings…"), #selector(showSettings), ","); s.target = self; return s }(), .separator(),
+            item(L("Hide {0}", name), #selector(NSApplication.hide(_:)), "h"),
+            item(L("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            item(L("Show All"), #selector(NSApplication.unhideAllApplications(_:))), .separator(),
+            item(L("Quit {0}", name), #selector(NSApplication.terminate(_:)), "q"),
         ])
-        let open = item("Open Game Folder…", #selector(openGameFolder), "o"); open.target = self
-        let autosave = item("Open Autosave…", #selector(openAutosave)); autosave.target = self
-        _ = add("File", [open, autosave, .separator(), item("Close Window", #selector(NSWindow.performClose(_:)), "w")])
-        let new = item("New Game", #selector(newGame), "n"); new.target = self
+        let open = item(L("Open Game Folder…"), #selector(openGameFolder), "o"); open.target = self
+        let autosave = item(L("Open Autosave…"), #selector(openAutosave)); autosave.target = self
+        _ = add(L("File"), [open, autosave, .separator(), item(L("Close Window"), #selector(NSWindow.performClose(_:)), "w")])
+        let new = item(L("New Game"), #selector(newGame), "n"); new.target = self
+        muteItem.title = L("Mute")
+        aspectItem.title = L("Correct Aspect Ratio")
+        readableItem.title = L("Readable Text")
+        artItems[0].title = L("Off")
+        stopBuildItem.title = L("Stop Building")
+        showBuildItem.title = L("Show Build Progress")
+        pauseItem.title = paused ? L("Resume Animation") : L("Pause Animation")
         muteItem.target = self
         muteItem.keyEquivalentModifierMask = [.command, .option]
-        audio.muted = UserDefaults.standard.bool(forKey: Self.mutedKey)
         muteItem.state = audio.muted ? .on : .off
-        let deviceItem = NSMenuItem(title: "Music Device", action: nil, keyEquivalent: "")
-        deviceItem.submenu = NSMenu(title: "Music Device")
+        let deviceItem = NSMenuItem(title: L("Music Device"), action: nil, keyEquivalent: "")
+        deviceItem.submenu = NSMenu(title: L("Music Device"))
         for d in [gmItem, adlibItem] { d.target = self; deviceItem.submenu?.addItem(d) }
-        let languageMenuItem = NSMenuItem(title: "Language", action: nil, keyEquivalent: "")
-        languageMenuItem.submenu = NSMenu(title: "Language")
+        let languageMenuItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        languageMenuItem.submenu = NSMenu(title: L("Language"))
         for l in languageItems { l.target = self; languageMenuItem.submenu?.addItem(l) }
-        _ = add("Game", [new, .separator(), muteItem, deviceItem, languageMenuItem])
+        updateLanguageItems()
+        _ = add(L("Game"), [new, .separator(), muteItem, deviceItem, languageMenuItem])
 
         aspectItem.target = self
         aspectItem.state = view.correctAspect ? .on : .off
         readableItem.target = self
         readableItem.state = readableText ? .on : .off
-        let defaults = UserDefaults.standard
-        view.artScale = defaults.object(forKey: Self.artScaleKey) as? Int ?? (defaults.bool(forKey: Self.highResKey) || ProcessInfo.processInfo.environment["BIOFORGE_HD"] != nil ? 2 : 0)
-        let artItem = NSMenuItem(title: "High-Resolution Art", action: nil, keyEquivalent: "")
-        artItem.submenu = NSMenu(title: "High-Resolution Art")
+        let artItem = NSMenuItem(title: L("High-Resolution Art"), action: nil, keyEquivalent: "")
+        artItem.submenu = NSMenu(title: L("High-Resolution Art"))
         for i in artItems { i.target = self; artItem.submenu?.addItem(i) }
         stopBuildItem.target = self
         showBuildItem.target = self
         for i in [buildStatusItem, showBuildItem, stopBuildItem] { i.isHidden = true; artItem.submenu?.addItem(i) }
         updateArtItems()
+        if build != nil { showBuildProgress(buildPercent) }      // a language change while it builds
         let left = String(UnicodeScalar(NSLeftArrowFunctionKey)!), right = String(UnicodeScalar(NSRightArrowFunctionKey)!)
-        let prev = item("Previous Camera", #selector(previousCamera), left, []); prev.target = self
-        let next = item("Next Camera", #selector(nextCamera), right, []); next.target = self
+        let prev = item(L("Previous Camera"), #selector(previousCamera), left, []); prev.target = self
+        let next = item(L("Next Camera"), #selector(nextCamera), right, []); next.target = self
         pauseItem.target = self
         pauseItem.keyEquivalentModifierMask = []
-        _ = add("View", [aspectItem, artItem, readableItem, pauseItem, .separator(), prev, next, .separator(),
-                         item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
+        let fullScreen = item(L("Enter Full Screen"), #selector(toggleFullScreenItem), "f", [.command, .control]); fullScreen.target = self
+        _ = add(L("View"), [aspectItem, artItem, readableItem, pauseItem, .separator(), prev, next, .separator(), fullScreen])
 
         viewerItem.target = self
         viewerItem.keyEquivalentModifierMask = [.command, .option]
@@ -280,15 +298,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let saveFrame = item("Save Frame as PNG…", #selector(saveFrame)); saveFrame.target = self
         _ = add("Debug", [viewerItem, tickItem, editorCursorItem, .separator(), godItem, refill, openSave, .separator(), saveFrame])
 
-        NSApp.windowsMenu = add("Window", [
-            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
-            item("Zoom", #selector(NSWindow.performZoom(_:))), .separator(),
-            item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
+        NSApp.windowsMenu = add(L("Window"), [
+            item(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item(L("Zoom"), #selector(NSWindow.performZoom(_:))), .separator(),
+            item(L("Bring All to Front"), #selector(NSApplication.arrangeInFront(_:))),
         ])
-        let help = item("\(name) Help", #selector(showHelp), "?"); help.target = self
-        let keys = item("Keyboard Controls…", #selector(showSettings)); keys.target = self
-        let report = item("Report a Bug…", #selector(reportBug)); report.target = self
-        NSApp.helpMenu = add("Help", [help, .separator(), keys, report])
+        let help = item(L("{0} Help", name), #selector(showHelp), "?"); help.target = self
+        let keys = item(L("Keyboard Controls…"), #selector(showSettings)); keys.target = self
+        let report = item(L("Report a Bug…"), #selector(reportBug)); report.target = self
+        NSApp.helpMenu = add(L("Help"), [help, .separator(), keys, report])
         NSApp.mainMenu = main
     }
 
@@ -299,18 +317,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case #selector(newGame), #selector(openSaveFile): return resources != nil
         case #selector(toggleGodMode), #selector(refillHealth): return mode == .game && session != nil
         case #selector(showCameraViewer): return game != nil
+        case #selector(toggleFullScreenItem):
+            item.title = window.styleMask.contains(.fullScreen) ? L("Exit Full Screen") : L("Enter Full Screen")
+            return true
         default: return true
         }
     }
 
     // MARK: actions
 
+    /// View > Enter Full Screen: an action of the app's own, so AppKit doesn't retitle the item in English.
+    @objc private func toggleFullScreenItem() { window.toggleFullScreen(nil) }
+
+    /// The menus, the empty window and the open Settings and Help windows in the interface language (UIText.language), after it changed.
+    private func relabel() {
+        buildMenu()
+        relabelEmptyState()
+        controlsWindow?.relabel()
+        if helpWindow?.window?.isVisible == true { helpWindow?.show(bindings: input.bindings) }
+    }
+
+    private func relabelEmptyState() {
+        emptyTitle.stringValue = L("Choose your BioForge game folder")
+        emptyHint.stringValue = L("The folder that contains BIOFORGE.EXE and ROOMS. Game data is never bundled with the app.")
+        emptyButton.title = L("Open Game Folder…")
+    }
+
     @objc private func openGameFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Choose"
-        panel.message = "Choose your BioForge game folder, the one that contains BIOFORGE.EXE and ROOMS."
+        panel.prompt = L("Choose")
+        panel.message = L("Choose your BioForge game folder, the one that contains BIOFORGE.EXE and ROOMS.")
         panel.beginSheetModal(for: window) { [self] response in
             guard response == .OK, let url = panel.url else { return }
             guard let g = GameFolder.find(in: url) else {
@@ -386,13 +424,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Speech and text together, like the original's `language=`; the intro movie follows on the next new game.
     @objc private func chooseLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
-        if let w = session?.world { w.setLanguage(code) } else { settings.language = code; settings.persist() }
+        let chosen = UIText.choose(code, store: UserDefaults.standard)       // Español: the game in English, the app's texts in Spanish
+        if let w = session?.world { w.setLanguage(chosen.game) } else { settings.language = chosen.game; settings.persist() }
         playLog.note("language \(code)")
-        updateLanguageItems()
+        UIText.language = chosen.interface
+        relabel()
     }
 
     private func updateLanguageItems() {
-        for l in languageItems { l.state = (l.representedObject as? String) == settings.language ? .on : .off }
+        for l in languageItems { l.state = (l.representedObject as? String) == UIText.language ? .on : .off }
     }
 
     @objc private func chooseArtScale(_ sender: NSMenuItem) {
@@ -415,11 +455,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
               ![2, 4].contains(where: { PixelPackBuilder.isComplete(root: hiResRoot($0)) }) else { return }
         defaults.set(true, forKey: Self.artOfferedKey)
         let a = NSAlert()
-        a.messageText = "Build high-resolution art?"
-        a.informativeText = "BioForge can repaint the rooms and characters at 2x or 4x on this Mac from your game files, keeping the original pixel-art look. It takes about 12 minutes on an Apple M4 Pro (longer on older Macs, plus about 2 minutes the first time to prepare) and about 115 MB (2x) or 300 MB (4x). You can play while it builds; rooms switch to the new art as they’re ready. You can also do this later in View > High-Resolution Art."
-        a.addButton(withTitle: "Build 2x")
-        a.addButton(withTitle: "Build 4x")
-        a.addButton(withTitle: "Not Now")
+        a.messageText = L("Build high-resolution art?")
+        a.informativeText = L("BioForge can repaint the rooms and characters at 2x or 4x on this Mac from your game files, keeping the original pixel-art look. It takes about 12 minutes on an Apple M4 Pro (longer on older Macs, plus about 2 minutes the first time to prepare) and about 115 MB (2x) or 300 MB (4x). You can play while it builds; rooms switch to the new art as they’re ready. You can also do this later in View > High-Resolution Art.")
+        a.addButton(withTitle: L("Build 2x"))
+        a.addButton(withTitle: L("Build 4x"))
+        a.addButton(withTitle: L("Not Now"))
         a.beginSheetModal(for: window) { [self] r in
             guard r == .alertFirstButtonReturn || r == .alertSecondButtonReturn else { return }
             let scale = r == .alertFirstButtonReturn ? 2 : 4
@@ -454,20 +494,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard build == nil, game != nil, !PixelPackBuilder.isComplete(root: hiResRoot(scale)) else { return }
         let a = NSAlert()
         if Self.modelURL == nil {
-            a.messageText = "This copy of BioForge can’t build \(scale)x art."
-            a.informativeText = "This build was made without the art model (README “High-resolution art”). Rooms you haven’t built art for appear enlarged from the original."
-            a.addButton(withTitle: "OK")
+            a.messageText = L("This copy of BioForge can’t build {0}x art.", scale)
+            a.informativeText = L("This build was made without the art model (README “High-resolution art”). Rooms you haven’t built art for appear enlarged from the original.")
+            a.addButton(withTitle: L("OK"))
         } else if FileManager.default.fileExists(atPath: hiResRoot(scale).appendingPathComponent("complete").path) {
             // Finished by an older version of the builder.
-            a.messageText = "Update the \(scale)x art?"
-            a.informativeText = "This version of BioForge makes smoother edges and adds monitor art. It rebuilds the \(scale)x art on this Mac in about 10 minutes; you can keep playing while it builds."
-            a.addButton(withTitle: "Build")
-            a.addButton(withTitle: "Not Now")
+            a.messageText = L("Update the {0}x art?", scale)
+            a.informativeText = L("This version of BioForge makes smoother edges and adds monitor art. It rebuilds the {0}x art on this Mac in about 10 minutes; you can keep playing while it builds.", scale)
+            a.addButton(withTitle: L("Build"))
+            a.addButton(withTitle: L("Not Now"))
         } else {
-            a.messageText = "Build \(scale)x art?"
-            a.informativeText = "The art is made on this Mac from your game files. You can keep playing while it builds, and rooms switch to the new art as they’re ready. It takes about 12 minutes on an Apple M4 Pro, longer on older Macs, and about \(scale == 2 ? 115 : 300) MB of disk space."
-            a.addButton(withTitle: "Build")
-            a.addButton(withTitle: "Not Now")
+            a.messageText = L("Build {0}x art?", scale)
+            a.informativeText = L("The art is made on this Mac from your game files. You can keep playing while it builds, and rooms switch to the new art as they’re ready. It takes about 12 minutes on an Apple M4 Pro, longer on older Macs, and about {0} MB of disk space.", scale == 2 ? 115 : 300)
+            a.addButton(withTitle: L("Build"))
+            a.addButton(withTitle: L("Not Now"))
         }
         let respond: (NSApplication.ModalResponse) -> Void = { [self] r in if r == .alertFirstButtonReturn { startBuild(scale: scale) } }
         if let window, window.attachedSheet == nil { a.beginSheetModal(for: window, completionHandler: respond) } else { respond(a.runModal()) }
@@ -510,7 +550,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func showBuildProgress(_ percent: Int) {
         guard let build else { return }
-        buildStatusItem.title = preparing ? "Preparing \(build.scale)x Art…" : "Building \(build.scale)x Art… \(percent)%"
+        buildStatusItem.title = preparing ? L("Preparing {0}x Art…", build.scale) : L("Building {0}x Art… {1}%", build.scale, percent)
         buildStatusItem.isHidden = false
         showBuildItem.isHidden = false
         stopBuildItem.isHidden = false
@@ -519,21 +559,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if preparing { buildSheet?.bar.startAnimation(nil) } else { buildSheet?.bar.stopAnimation(nil) }
         buildSheet?.bar.doubleValue = Double(percent)
         buildSheet?.label.stringValue = buildDetail
-        buildSheet?.alert.messageText = preparing ? "Preparing \(build.scale)x Art" : "Building \(build.scale)x Art"
+        buildSheet?.alert.messageText = preparing ? L("Preparing {0}x Art", build.scale) : L("Building {0}x Art", build.scale)
     }
 
     /// The line under the sheet's bar. Preparing says what's happening and how long it takes, so the wait doesn't look like a hang.
     private var buildDetail: String {
-        preparing ? "Getting the Neural Engine ready for upscaling. This takes about 2 minutes, only the first time." : "\(buildPercent)%"
+        preparing ? L("Getting the Neural Engine ready for upscaling. This takes about 2 minutes, only the first time.") : "\(buildPercent)%"
     }
 
     /// The build's progress; the game waits behind it, as behind Settings. Play Now closes it and the build carries on.
     @objc private func showBuildSheet() {
         guard let build, buildSheet == nil, window.attachedSheet == nil else { return }
         let a = NSAlert()
-        a.messageText = preparing ? "Preparing \(build.scale)x Art" : "Building \(build.scale)x Art"
-        a.informativeText = "The art is made on this Mac’s Neural Engine, so the game stays smooth while it builds. Play now and it carries on in the background; rooms switch to the new art as they’re ready."
-        a.addButton(withTitle: "Play Now")
+        a.messageText = preparing ? L("Preparing {0}x Art", build.scale) : L("Building {0}x Art", build.scale)
+        a.informativeText = L("The art is made on this Mac’s Neural Engine, so the game stays smooth while it builds. Play now and it carries on in the background; rooms switch to the new art as they’re ready.")
+        a.addButton(withTitle: L("Play Now"))
         // NSAlert places the accessory 4 pt left of its text and as wide as the text plus 8, so a 4 pt inset lines the bar up with the text.
         let bar = NSProgressIndicator(frame: NSRect(x: 4, y: 32, width: 312, height: 20))
         let label = NSTextField(wrappingLabelWithString: buildDetail)
@@ -568,7 +608,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let error { playLog.note("art build \(scale)x failed: \(error.localizedDescription)") }
         else if stopped { playLog.note("art build \(scale)x stopped at \(buildPercent)%") }
         else { playLog.note("art build \(scale)x finished") }
-        if let error { showAlert("Couldn’t build \(scale)x art.", error.localizedDescription) }
+        if let error { showAlert(L("Couldn’t build {0}x art.", scale), error.localizedDescription) }
     }
 
     @objc private func stopBuilding() { build?.cancel.set() }
@@ -603,7 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func togglePause() {
         paused.toggle()
-        pauseItem.title = paused ? "Resume Animation" : "Pause Animation"
+        pauseItem.title = paused ? L("Resume Animation") : L("Pause Animation")
         link?.isPaused = paused
         lastStamp = 0
     }
@@ -637,14 +677,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         settings.apply(defaults: UserDefaults.standard)
         settings.onChange = { [weak settings] in settings?.save(to: UserDefaults.standard) }
         updateMusicDeviceItems()
-        updateLanguageItems()
+        let language = UIText.current(game: settings.language, store: UserDefaults.standard)      // the folder's INSTALL.OPT may name another
+        if language != UIText.language { UIText.language = language; relabel() } else { updateLanguageItems() }
         // BIOFORGE_CAMERA=CE33 starts on that camera (development convenience, like BIOFORGE_DATA).
         let start = ProcessInfo.processInfo.environment["BIOFORGE_CAMERA"]?.uppercased()
         current = cams.firstIndex { ($0 as NSString).deletingPathExtension.uppercased() == start } ?? 0
         emptyState.isHidden = true
         view.isHidden = false
         resources = nil; session = nil
-        window.title = "BioForge — Loading…"
+        window.title = L("BioForge — Loading…")
         // The script library takes a moment to decode; let the window appear first. BIOFORGE_CAMERA starts the camera viewer.
         DispatchQueue.main.async { [self] in
             do { resources = try GameResources(game: g) } catch {
@@ -688,7 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let resources else { NSSound.beep(); return }
         do { start(try GameSession.newGame(resources: resources)) } catch {
             gameLog.error("new game: \(String(describing: error), privacy: .public)")
-            showAlert("A new game couldn’t be started.", error.localizedDescription)
+            showAlert(L("A new game couldn’t be started."), error.localizedDescription)
         }
     }
 
@@ -713,7 +754,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             gameLog.info("loaded \(url.path, privacy: .public)")
         } catch {
             gameLog.error("BIOFORGE_LOAD \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
-            if fallBackToNewGame { newGame() } else { showAlert("The save couldn’t be opened.", error.localizedDescription) }
+            if fallBackToNewGame { newGame() } else { showAlert(L("The save couldn’t be opened."), error.localizedDescription) }
         }
     }
 
@@ -755,7 +796,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         mode = .game
         host.gameStarted(); titleCamera = nil; loggedKeys = 0
         viewerItem.state = .off
-        pauseItem.title = "Pause Animation"
+        pauseItem.title = L("Pause Animation")
         paused = false
         view.onKey = { [weak self] in self?.handleKey($0) }
         window.makeFirstResponder(view)
@@ -778,7 +819,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         viewerItem.state = .on
         view.onKey = nil
         paused = false
-        pauseItem.title = "Pause Animation"
+        pauseItem.title = L("Pause Animation")
         showCurrent()
         link?.isPaused = false
         lastStamp = 0

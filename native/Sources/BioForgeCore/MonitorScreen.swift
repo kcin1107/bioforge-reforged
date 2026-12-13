@@ -134,8 +134,8 @@ public final class MonitorScreen {
     /// Element kinds drawn by FUN_1270_185b, translucent over the screen (the options dialog sets "X"; monitor.py translucent).
     var translucentKinds: Set<Character> = []
     private let greyRamp: [UInt8]
-    /// View > Readable Text (off: the original look): +1 px letter spacing, a 1 px dark drop shadow and a brighter text colour,
-    /// all in 320x200 game pixels so every scale draws the same picture.
+    /// View > Readable Text (off: the original look): a 1 px dark drop shadow and a brighter text colour, in 320x200 game pixels so
+    /// every scale draws the same picture.
     public var readableText = false
     private lazy var shadowColour = Self.darkestIndex(palette)
     private var brighterColours: [UInt8: UInt8] = [:]
@@ -1025,76 +1025,59 @@ public final class MonitorScreen {
         for p in placed { put(p.glyph, p.x, p.y, readableText ? brighter(p.colour) : p.colour) }
     }
 
-    /// The width of `text` in `font`, `spacing` px after each glyph but the last.
-    private func width(_ text: String, _ font: CaptionFont, spacing: Int = 0) -> Int {
-        text.unicodeScalars.reduce(0) { $0 + (font.glyph($1)?.width ?? 0) } + spacing * max(text.unicodeScalars.count - 1, 0)
-    }
+    /// The width of `text` in `font`, 1 px after every glyph as the original's fonts have it (FUN_1278_0277 loads each with character
+    /// spacing 1, font +6; FUN_11f0_1377 measures).
+    private func width(_ text: String, _ font: CaptionFont) -> Int { text.unicodeScalars.reduce(0) { $0 + font.advance($1) } }
 
     /// Calls `put(glyph, left, top, colour)` for each glyph of a label's text, centred in its element (320x200 coordinates).
     private func draw(_ text: String, in e: Element, put: (CaptionFont.Glyph, Int, Int, UInt8) -> Void) {
         guard let style = e.style, let font = font(style.1) else { return }
         let colour = style.0[max(0, min(4, e.state.rawValue - 1))]
-        let spacing = readableText && width(text, font, spacing: 1) <= e.width ? 1 : 0       // a label too wide for it keeps the original spacing
-        let textWidth = width(text, font, spacing: spacing)
+        let textWidth = width(text, font) - 1                                   // without the space after the last glyph (FUN_1260_0a0a)
         var x = e.x + Int((Double(e.width - textWidth) / 2).rounded(.down))     // floor, as Python's // when the text is wider than the label
         let baseline = e.y + (e.height + font.height) / 2 - (font.height.isMultiple(of: 2) ? 1 : 0)
         var placed: [(glyph: CaptionFont.Glyph, x: Int, y: Int, colour: UInt8)] = []
         for scalar in text.unicodeScalars {
             if let glyph = font.glyph(scalar) { placed.append((glyph, x - glyph.xOrigin, baseline - glyph.baseline, colour)) }
-            x += (font.glyph(scalar)?.width ?? 0) + spacing
+            x += font.advance(scalar)
         }
         emit(placed, put: put)
     }
 
-    private func wrappedRows(_ e: Element, _ font: CaptionFont, spacing: Int) -> [(text: String, state: State)] {
+    private func wrappedRows(_ e: Element, _ font: CaptionFont) -> [(text: String, state: State)] {
         var rows: [(text: String, state: State)] = []
         for (index, entry) in e.entries.enumerated() {
             let state = e.selectable && index == e.selected ? State.highlight : State.normal
             let stamp = e.entryTimes.indices.contains(index) ? e.entryTimes[index] : nil
-            rows += wrap(expand(entry.text, stamp: stamp), font: font, width: e.width, spacing: spacing).map { ($0, state) }
+            rows += wrap(expand(entry.text, stamp: stamp), font: font, width: e.width).map { ($0, state) }
         }
         return rows
-    }
-
-    /// Whether every wrapped row of list `name` at `spacing` is in its visible area (tests).
-    func listFits(_ name: String, spacing: Int) -> Bool {
-        guard let e = element(name), let style = e.style, let font = font(style.1) else { return false }
-        return (wrappedRows(e, font, spacing: spacing).count - 1) * (font.height + 1) < e.height
     }
 
     private func drawList(_ e: Element, put: (CaptionFont.Glyph, Int, Int, UInt8) -> Void) {
         guard let style = e.style, let font = font(style.1) else { return }
         let lineHeight = font.height + 1, lineBase = font.glyphs.map(\.baseline).max() ?? font.height     // monitor.py: y + Font.baseline
-        var spacing = readableText ? 1 : 0
-        var rows = wrappedRows(e, font, spacing: spacing)
-        if spacing > 0, (rows.count - 1) * lineHeight >= e.height {      // the spaced text needs scrolling: keep the original wrapping if that fitted
-            let original = wrappedRows(e, font, spacing: 0)
-            if (original.count - 1) * lineHeight < e.height { spacing = 0; rows = original }
-        }
         var placed: [(glyph: CaptionFont.Glyph, x: Int, y: Int, colour: UInt8)] = []
-        for (row, entry) in rows.dropFirst(e.top).enumerated() {
+        for (row, entry) in wrappedRows(e, font).dropFirst(e.top).enumerated() {
             guard row * lineHeight < e.height else { break }
             let colour = style.0[max(0, min(4, entry.state.rawValue - 1))]
             var x = e.x
             let baseline = e.y + row * lineHeight + lineBase
             for scalar in entry.text.unicodeScalars {
-                if let glyph = font.glyph(scalar) {
-                    placed.append((glyph, x - glyph.xOrigin, baseline - glyph.baseline, colour))
-                    x += glyph.width
-                }
-                x += spacing
+                if let glyph = font.glyph(scalar) { placed.append((glyph, x - glyph.xOrigin, baseline - glyph.baseline, colour)) }
+                x += font.advance(scalar)
             }
         }
         emit(placed, put: put)
     }
 
-    private func wrap(_ text: String, font: CaptionFont, width limit: Int, spacing: Int = 0) -> [String] {
+    private func wrap(_ text: String, font: CaptionFont, width limit: Int) -> [String] {
         var output: [String] = []
         for paragraph in text.replacingOccurrences(of: "\t", with: "  ").split(separator: "\n", omittingEmptySubsequences: false) {
             var current = ""
             for word in paragraph.split(separator: " ", omittingEmptySubsequences: false) {
                 let candidate = current.isEmpty ? String(word) : current + " " + word
-                if !current.isEmpty && width(candidate, font, spacing: spacing) > limit {
+                if !current.isEmpty && width(candidate, font) > limit {
                     output.append(current); current = String(word)
                 } else { current = candidate }
             }

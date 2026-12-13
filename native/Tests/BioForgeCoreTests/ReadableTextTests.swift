@@ -1,7 +1,7 @@
 import Testing
 @testable import BioForgeCore
 
-/// View > Readable Text: letter spacing, a drop shadow and a brighter colour, off by default.
+/// Monitor text spacing, and View > Readable Text: a drop shadow and a brighter colour, off by default.
 @Suite(.enabled(if: game != nil, "BIOFORGE_DATA is not set; point it at the BioForge game folder"))
 struct ReadableTextTests {
     private func render(_ monitor: MonitorScreen, readable: Bool) -> Framebuffer {
@@ -62,40 +62,25 @@ struct ReadableTextTests {
         #expect(back.pixels == off.pixels)
     }
 
-    @Test func labelTooWideForSpacingKeepsTheOriginalSpacing() throws {
+    /// The original loads every font with 1 px after each glyph (FUN_1278_0277), so the difficulty labels' letters never touch; Readable
+    /// Text moves no glyph.
+    @Test func monitorLettersAreOnePixelApart() throws {
         let g = try requireGame()
-        let (name, colour, palette) = try element("PIMM", kind: "L")
-        let bright = MonitorScreen.brighterIndex(colour, in: palette)
-        try #require(bright != colour)
-        let monitor = try MonitorScreen(name: "PIMM", game: g)
-        monitor.defineText(name, "i")
-        // A longer and longer text: while spaced text fits the label its glyphs move; from some length on they sit where they always did.
-        var moves: [Bool] = []
-        for n in 1...80 {
-            monitor.defineText(name, String(repeating: "i", count: n))
-            let off = ink(render(monitor, readable: false), colour), on = ink(render(monitor, readable: true), bright)
-            moves.append(on != off)
-        }
-        let boundary = try #require(moves.indices.dropFirst().first { !moves[$0] }, "the spacing never falls back")
-        #expect(boundary > 1 && moves[1..<boundary].allSatisfy { $0 } && moves[boundary...].allSatisfy { !$0 })
-    }
-
-    @Test func listKeepsTheOriginalWrapOnlyWhenTheSpacedTextWouldScroll() throws {
-        let g = try requireGame()
-        let (name, colour, palette) = try element("PIMM", kind: "T")
-        let bright = MonitorScreen.brighterIndex(colour, in: palette)
-        try #require(bright != colour)
-        let monitor = try MonitorScreen(name: "PIMM", game: g)
-        var fallbacks = 0
-        for n in 1...120 {
+        for (cam, kind) in [("PIMM", Character("L")), ("PIMM", "T")] {
+            let (name, colour, palette) = try element(cam, kind: kind)
+            let monitor = try MonitorScreen(name: cam, game: g)
+            func put(_ text: String) { if kind == "L" { monitor.defineText(name, text) } else { monitor.setTextArea(name, text) } }
+            func columns(_ ink: [Int]) -> [Int] { Set(ink.map { $0 % Framebuffer.width }).sorted() }
             monitor.hideAll()
-            monitor.setTextArea(name, Array(repeating: "the", count: n).joined(separator: " "))
-            let off = ink(render(monitor, readable: false), colour), on = ink(render(monitor, readable: true), bright)
-            let expected = monitor.listFits(name, spacing: 0) && !monitor.listFits(name, spacing: 1)
-            #expect((on == off) == expected, "\(n) words")
-            if expected { fallbacks += 1 }
+            put("H")
+            let one = columns(ink(render(monitor, readable: false), colour))
+            put("HH")
+            let two = ink(render(monitor, readable: false), colour)
+            let first = try #require(columns(two).first), glyph = one.map { $0 - one[0] }, step = columns(two).count == 2 * one.count ? columns(two)[one.count] - first : 0
+            #expect(step > glyph.last! + 1, "\(kind): a blank column between the letters")
+            #expect(columns(two) == glyph.map { first + $0 } + glyph.map { first + step + $0 }, "\(kind)")
+            #expect(ink(render(monitor, readable: true), MonitorScreen.brighterIndex(colour, in: palette)) == two, "\(kind): Readable Text moves a glyph")
         }
-        #expect(fallbacks > 0)
     }
 
     /// Readable subtitles and captions: a darker box and a brighter colour of the same hue (a colour already at full brightness stays), and

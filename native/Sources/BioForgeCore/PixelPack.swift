@@ -139,8 +139,8 @@ public enum PixelFilter {
 /// nil = everything.
 public struct PixelPackBuilder {
     /// The `complete` marker holds this number. A lower one (version 1: an empty marker, before the monitor pass; version 2: before the smoothed
-    /// outlines, 'BFX2' frames) means the pack is offered again, and only the frames it lacks are built.
-    static let marker = "complete", version = 3
+    /// outlines, 'BFX2' frames; version 3: made with HDcube v1, before v4Digital A) means the pack is offered again, and only the frames it lacks are built.
+    static let marker = "complete", version = 4
     let game: GameFolder, root: URL, factor: Int, upscaler: Upscaler, pad: Int
     let firstLevel: String?, rooms: Set<String>?, monitors: Set<String>?, textureLimit: Int?
     /// `run` stops with an error when the process's physical footprint passes this many bytes (the model's output buffers once grew it to tens of GB).
@@ -171,6 +171,16 @@ public struct PixelPackBuilder {
     private static func grow(_ lo: Int, _ hi: Int, limit: Int) -> (Int, Int) {
         let more = bucket(hi - lo, limit: limit) - (hi - lo), right = Swift.min(more, limit - hi)
         return (lo - (more - right), hi + right)
+    }
+
+    /// Frames made with an older model (a pack without the `model` stamp, or with a lower one) are deleted, so a run builds them all again: unlike an
+    /// old frame format, the file looks the same. The stamp is written with the first frame, so a stopped run of this version resumes.
+    private func discardFramesOfOlderModel() throws {
+        let fm = FileManager.default, stamp = root.appendingPathComponent("model")
+        let have = (try? String(contentsOf: stamp, encoding: .utf8)).flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0
+        guard have < Self.version else { return }
+        for name in ["rooms", "monitors", "tex", Self.marker] { try? fm.removeItem(at: root.appendingPathComponent(name)) }
+        if fm.fileExists(atPath: root.path) { try Data("\(Self.version)\n".utf8).write(to: stamp) }
     }
 
     /// True once a run of this version has finished with nothing left to build.
@@ -204,6 +214,8 @@ public struct PixelPackBuilder {
     private func write(_ rel: String, width: Int, height: Int, pixels: [UInt8], mask: [UInt8]) throws {
         let url = file(rel)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let stamp = root.appendingPathComponent("model")
+        if !FileManager.default.fileExists(atPath: stamp.path) { try Data("\(Self.version)\n".utf8).write(to: stamp) }
         try Self.encode(width: width, height: height, pixels: pixels, mask: mask).write(to: url, options: .atomic)
     }
 
@@ -455,6 +467,7 @@ public struct PixelPackBuilder {
     /// HiResPack can forget its misses; `monitorDone` the same for a monitor (POINTER included). Writes the `complete` marker when the run ends
     /// with nothing left.
     public func run(isCancelled: () -> Bool, progress: (Double) -> Void, roomDone: (String) -> Void, monitorDone: (String) -> Void = { _ in }) throws {
+        try discardFramesOfOlderModel()
         let palette = try basePalette()
         let textures = textureFrames().filter { !exists($0.rel) }
         let (firstRooms, otherRooms) = roomNames()

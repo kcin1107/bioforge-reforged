@@ -10,17 +10,17 @@ extension AppDelegate {
         Self.hostPaths.autosaves
     }
 
-    @objc func openAutosave() { chooseSave(message: "Choose an autosave to continue from.", directory: autosavesDirectory) }
+    @objc func openAutosave() { chooseSave(message: L("Choose an autosave to continue from."), directory: autosavesDirectory) }
 
     /// Debug > Open Save File…: any .IM1, such as the ones re/tools/save_resume_check.py --export writes.
     @objc func openSaveFile() {
-        chooseSave(message: "Choose a save file (.IM1) to open.", directory: nil, log: "debug: open save file")
+        chooseSave(message: L("Choose a save file (.IM1) to open."), directory: nil, log: "debug: open save file")
     }
 
     private func chooseSave(message: String, directory: URL?, log: String? = nil) {
         let panel = NSOpenPanel()
         panel.message = message
-        panel.prompt = "Open"
+        panel.prompt = L("Open")
         panel.allowedContentTypes = [.init(filenameExtension: "IM1")].compactMap { $0 }
         panel.canChooseDirectories = false
         panel.directoryURL = directory

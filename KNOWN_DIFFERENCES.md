@@ -72,9 +72,9 @@ None known. Report anything that differs.
 ## Added by the port
 
 - **High-Resolution Art** (View menu, off by default): an AI-assisted upscale of the rooms, figures and monitor pictures (menu and monitor buttons, icons and text are plain-doubled), built on your Mac from your own game files. Movies and the credits roll stay at their original resolution. On Windows it is built on the graphics card (F1 > High-Resolution Art), from the same model; the upscaler's arithmetic differs a little between devices, so a few pixels of the art can differ from a Mac's pack. The Linux and Steam Deck app has no High-Resolution Art.
-- **Readable Text** (View menu): one pixel between letters, a drop shadow, brighter monitor colours.
+- **Readable Text** (View menu): a drop shadow and brighter colours for monitor text, a darker box for subtitles.
 - **Keys, controllers and windows:** remappable keys with MacBook-friendly defaults, game controllers, and a window that keeps the picture's shape at any size.
-- **Game > Language** switches between English, German and French while you play. The original set the language once, in its installer (`language=` in `INSTALL.OPT`).
+- **Game > Language** switches between English, German and French while you play. The original set the language once, in its installer (`language=` in `INSTALL.OPT`). The port's own menus and windows follow it, and can also be Spanish (with the game in English).
 - **Escape** opens the options dialog during play. The original ignores Escape there.
 - **The BioForge picture after choosing the difficulty** stays up for 2 seconds before the first room loads. The original shows it for as long as its level load takes (seconds on the PCs of the time, no timer, no key skips it); the port loads in a fraction of a second, so the app holds it. The game waits meanwhile, so nothing in play changes ("CAMERA SHOW pictures and the TITLE hold" in `re/NOTES.md`).
 - **Pausing:** the game pauses while the app is in the background or a sheet or Settings is open.

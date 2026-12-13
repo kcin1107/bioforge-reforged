@@ -92,10 +92,10 @@ final class SDLGamepad {
         case SDL_GAMEPAD_BUTTON_LABEL_B: return "B"
         case SDL_GAMEPAD_BUTTON_LABEL_X: return "X"
         case SDL_GAMEPAD_BUTTON_LABEL_Y: return "Y"
-        case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "Cross"
-        case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "Circle"
-        case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "Square"
-        case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "Triangle"
+        case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return L("Cross")
+        case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return L("Circle")
+        case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return L("Square")
+        case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return L("Triangle")
         default: return b.title
         }
     }

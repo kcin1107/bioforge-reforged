@@ -234,7 +234,7 @@ struct MonitorTests {
         session.world.renderPresentation(into: &scriptedFrame)
         #expect(scriptedFrame.pixels != bareFrame.pixels, "PIMM_MONITOR draws its ordinary authored buttons and labels")
         #expect(sha(scriptedFrame.palette) == "bf84a2433160510439cc7ecb1d597f82ea156b9e0bc0bebeb38990e1a47cf772")
-        #expect(sha(scriptedFrame.pixels) == "96c0ee071bed5a821d0e50b527a26eacf9d8560bf8d6255b64ebbf6dcccd3f80")
+        #expect(sha(scriptedFrame.pixels) == "d475406d28b405d7c9a83c68bbb6304538d83581ef01b1b820dcd62ed8e01f39")
 
         session.world.monitorKey("ESCAPE")
         session.tick()
@@ -276,7 +276,7 @@ struct MonitorTests {
         var frame = Framebuffer()
         session.world.renderPresentation(into: &frame)
         #expect(sha(frame.palette) == "bf84a2433160510439cc7ecb1d597f82ea156b9e0bc0bebeb38990e1a47cf772")
-        #expect(sha(frame.pixels) == "6be557255244c77b524c3992b2a01dc0648e4d00c8089aa9cbef25b22b277c5f")
+        #expect(sha(frame.pixels) == "ea928ad36e965e5a6939f5b858793002361e71f4bd0265680888d1afc34086bd")
 
         session.world.monitorKey("ESCAPE")
         for _ in 0..<4 { session.tick() }
@@ -341,7 +341,7 @@ struct MonitorTests {
         var frame = Framebuffer()
         session.world.renderPresentation(into: &frame)
         #expect(sha(frame.palette) == "bf84a2433160510439cc7ecb1d597f82ea156b9e0bc0bebeb38990e1a47cf772")
-        #expect(sha(frame.pixels) == "8b390e80541513e845ea6d2a5930e9825c8acc5b02a9fd9b59be653d69e03f8a")
+        #expect(sha(frame.pixels) == "cacd9607738783d528f8687af370967696fba2aab2b481673bb7b6c388b1b714")
 
         let exit = try #require(session.world.monitor?.buttonCenter("DXTB"))
         session.world.monitorPointerMove(x: exit.x, y: exit.y)
@@ -387,7 +387,7 @@ struct MonitorTests {
         var frame = Framebuffer()
         session.world.renderPresentation(into: &frame)
         #expect(sha(frame.palette) == "bf84a2433160510439cc7ecb1d597f82ea156b9e0bc0bebeb38990e1a47cf772")
-        #expect(sha(frame.pixels) == "e42f9631a9dd351ab4b2cea43add498b319edc9b4880398424239606656449f2")
+        #expect(sha(frame.pixels) == "29020f257fa8238a7af48e40a9cb540ea48107b22afb44cc3d33c1177f1b000d")
 
         monitor.scrollList("JORT", 208)
         var scrolled = Framebuffer()

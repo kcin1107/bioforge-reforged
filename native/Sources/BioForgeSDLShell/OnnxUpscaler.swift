@@ -1,4 +1,4 @@
-// The guide for High-Resolution Art on Windows: HDcube (4x_HDCube_200k, converted by re/tools/convert_onnx.py) run by ONNX Runtime on the
+// The guide for High-Resolution Art on Windows: HDcube (4xHDcubeDigital-A, converted by re/tools/convert_onnx.py) run by ONNX Runtime on the
 // graphics card through DirectML, as CoreMLUpscaler runs it on the Mac's Neural Engine. onnxruntime.dll and DirectML.dll are loaded at run
 // time by full path from the program's folder: Windows' System32 has older copies of both, and without them the game still runs, only
 // without the art. Every DX12 graphics card works (NVIDIA, AMD, Intel), on Windows 10 1903 and later.

@@ -52,13 +52,13 @@ if (-not $NoArt) {
     $nuget = 'https://api.nuget.org/v3-flatcontainer'
     $ort = Expand-Package (Get-Pinned "$nuget/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg" 'microsoft.ml.onnxruntime.directml.1.24.4.nupkg' '57E9F11B73437BEF7A309496135D4C1F96B1A8E9DDBA60013FA27BFC1D788681')
     $dml = Expand-Package (Get-Pinned "$nuget/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg" 'microsoft.ai.directml.1.15.4.nupkg' '4E7CB7DDCE8CF837A7A75DC029209B520CA0101470FCDF275C1F49736A3615B9')
-    $modelCommit = 'dbbe8c0fbf348ddf032da8391f367e615e538ca1'          # as build-app.sh
-    $pth = Get-Pinned "https://raw.githubusercontent.com/Venomalia/HDcube/$modelCommit/v1/4x_HDCube_200k.pth" '4x_HDCube_200k.pth' 'C696EDDB2FE313613978C4FE5A10A17E8670D85487E35B304D87FC16DF4A7694'
+    $modelCommit = '3c54c279db572a22c80f341aeedf6639c39ad238'          # as build-app.sh
+    $pth = Get-Pinned "https://raw.githubusercontent.com/Venomalia/HDcube/$modelCommit/v4Digital/4xHDcubeDigital-A.pth" '4xHDcubeDigital-A.pth' 'F3A0279812FFCA9995BBCE77A994231DC0144963E59B1E324B84F569E246142E'
     $license = Get-Pinned "https://raw.githubusercontent.com/Venomalia/HDcube/$modelCommit/LICENSE" 'HDcube-LICENSE.txt' 'C04EF6A59C90D51A1FFA66BC8711BA455130E4E3ACE7E68FFA4E1865C21D6136'
-    $onnx = Join-Path $cache 'onnx\HDCube.onnx'
+    $onnx = Join-Path $cache 'onnx4a\HDCube.onnx'
     if (-not (Test-Path $onnx)) {
-        if (-not $HdPython) { throw 'no dist\cache\onnx\HDCube.onnx yet: pass -HdPython <a Python with torch, spandrel, onnx and onnxruntime> to convert the model (native/WINDOWS_CHECK.md), or -NoArt' }
-        & $HdPython -I (Join-Path $native '..\re\tools\convert_onnx.py') $pth (Join-Path $cache 'onnx')
+        if (-not $HdPython) { throw 'no dist\cache\onnx4a\HDCube.onnx yet: pass -HdPython <a Python with torch, spandrel, onnx and onnxruntime> to convert the model (native/WINDOWS_CHECK.md), or -NoArt' }
+        & $HdPython -I (Join-Path $native '..\re\tools\convert_onnx.py') $pth (Join-Path $cache 'onnx4a')
         if ($LASTEXITCODE -ne 0) { throw 'convert_onnx.py failed' }
     }
     $art = [ordered]@{

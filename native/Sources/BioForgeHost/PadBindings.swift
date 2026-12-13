@@ -5,8 +5,10 @@ import Foundation
 public enum PadButton: String, CaseIterable, Sendable {
     case a, b, x, y, leftShoulder, rightShoulder, leftTrigger, rightTrigger, leftStick, rightStick, menu, options
 
-    /// The generic name, for when no controller is connected to name it.
-    public var title: String {
+    /// The generic name, for when no controller is connected to name it, in the interface language.
+    public var title: String { L(englishTitle) }
+
+    public var englishTitle: String {
         switch self {
         case .a: "A"
         case .b: "B"

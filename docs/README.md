@@ -43,7 +43,7 @@ and pass headless smoke runs in containers. Nobody has run anything by hand on W
 "Windows and Linux" section of `ROADMAP.md`.
 
 Version 0.1.0 is out as a preview (2026-11-21): the notarized Mac app and the Linux AppImages, on the public repository's
-Releases; the Windows zip joined it on 2026-11-22, after the run on a real PC. The beta proper waits on a full playthrough by the author.
+Releases; the Windows zip joined it on 2026-11-22, after the run on a real PC. Version 0.2.0 followed on 2026-12-13. The beta proper waits on a full playthrough by the author.
 
 ## Developer reference
 

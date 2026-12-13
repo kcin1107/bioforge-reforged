@@ -1,5 +1,6 @@
 // The two dialogs of the shell: a message box with buttons, and the folder chooser. The chooser's callback may run on another thread, so it
 // only hands the path to the main loop as a user event.
+import BioForgeHost
 import CSDL3
 import Foundation
 
@@ -16,7 +17,7 @@ private let folderDialogCallback: SDL_DialogFileCallback = { _, files, _ in
 enum Dialogs {
     /// A message box; the index of the button pressed (the last one also answers Escape), or -1 when it could not be shown.
     @discardableResult
-    static func box(_ message: String, _ info: String = "", buttons: [String] = ["OK"], window: OpaquePointer?, warning: Bool = true) -> Int {
+    static func box(_ message: String, _ info: String = "", buttons: [String] = [L("OK")], window: OpaquePointer?, warning: Bool = true) -> Int {
         var data = buttons.enumerated().map { i, title in
             SDL_MessageBoxButtonData(flags: (i == 0 ? BF_BUTTON_RETURNKEY_DEFAULT : 0) | (i == buttons.count - 1 ? BF_BUTTON_ESCAPEKEY_DEFAULT : 0),
                                      buttonID: Int32(i), text: SDL_strdup(title))

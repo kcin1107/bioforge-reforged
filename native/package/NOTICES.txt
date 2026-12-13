@@ -36,7 +36,7 @@ Windows only, for High-Resolution Art:
     DirectML 1.15.4 (DirectML.dll), Copyright (c) Microsoft Corporation.
     Microsoft Software License Terms (redistributable in games for Windows and Xbox): licenses/DirectML.txt,
     third-party notices: licenses/DirectML-ThirdPartyNotices.txt
-    HDcube (HDCube.onnx: 4x_HDCube_200k by Venomalia, converted to ONNX with the author's permission).
+    HDcube (HDCube.onnx: 4xHDcubeDigital-A (HDcube v4Digital) by Venomalia, converted to ONNX with the author's permission).
     HDcube Model License: HDcube-LICENSE.txt next to it.
 
 No game data is included. The Linux package has no High-Resolution Art model.

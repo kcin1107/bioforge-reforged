@@ -2,9 +2,9 @@
 
 Handoff note for any agent picking up this project. Read this first, then
 `STRUCTURE.md` (where things are) and `re/NOTES.md` (the detailed technical reference: file
-formats, engine functions, semantics). Last updated 2026-11-20.
+formats, engine functions, semantics). Last updated 2026-12-07.
 
-## Current state (2026-11-19)
+## Current state (2026-12-07)
 
 - **Where the port is.** A faithful port of BioForge, in two versions: the Python reference interpreter (`re/interp`) and the native Swift
   port (`native/`: `BioForgeCore`, `BioForgeHost`, `BioForgeApp`, and the SDL3 `BioForgeSDL` / `BioForgeSDLShell` / `CSDL3`). The Mac app
@@ -15,11 +15,13 @@ formats, engine functions, semantics). Last updated 2026-11-20.
 - **Windows and Linux** (ROADMAP "Windows and Linux (Steam Deck)"): phases 1, 2 and 4 are ticked; phase 3 ran on the user's PC on
   2026-11-22 (build, tests, smoke, package; the hand checks are in progress), and High-Resolution Art now builds on Windows (below).
   The Linux AppImages build and pass headless smoke runs in containers. The AppImages are published with v0.1.0, and the Windows zip joined them on 2026-11-22 (with the user's OK, before the hand checks of the zip finished).
-- **Gates** (latest): `run_tests.py` OK; `swift test` OK; seeds 25/27; saves 29/29; control 29/29. Playthrough gates run only for
+- **Gates** (latest): `run_tests.py` OK; `swift test` OK; seeds 27/27; saves 28/29; control 27/29 (2026-12-07; the three stops are in ROADMAP "Bugs to fix later"). Playthrough gates run only for
   game-logic changes (the commands are in `docs/testing.md` and CLAUDE.md).
-- **What waits on the user:** a playthrough to the end in the Mac app (ROADMAP milestone 7), then the bugs it finds; running
-  `native/WINDOWS_CHECK.md` on a Windows PC (its "Order of work" runs from setup to the zip on the v0.1.0 release).
-- **Next:** the Windows run, then ROADMAP milestone 7 (the playthrough) for the beta, then "Bugs to fix later" there.
+- **What waits on the user:** a playthrough to the end in the Mac app (ROADMAP milestone 7), then the bugs it finds; the hand checks of
+  the released Windows zip (`native/WINDOWS_CHECK.md`: the hand checklists, a High-Resolution Art build, one start on a PC without
+  developer tools).
+- **Next:** ROADMAP milestone 7 (the playthrough) for the beta, then "Bugs to fix later" there. Smaller: the Linux AppImages rebuilt
+  with the Aspect Ratio fix (#194): a GitHub Actions workflow now builds them (push a `v*` tag, or run it by hand and download the artifacts).
   Later wishes (a controller on more screens, other platforms' polish) stay behind a faithful port.
 
 ## Windows 2026-11-22: the PC run, Windows tests, High-Resolution Art
@@ -37,7 +39,10 @@ formats, engine functions, semantics). Last updated 2026-11-20.
   Apple platforms. Measured on the GTX 1070: a whole 4x pack (6172 frames) in 44.4 min, 1.5 GB private memory, steady; DirectML vs CPU
   within 0.00024 of 255. Room CTR8 has an entry named CON, which Windows can't use as a file name: `HDArt.file` stores it as `_CON.0.frm`
   on Windows only (the Python reference likewise; it had silently lost that frame there).
-- Not done: Linux and Steam Deck art (ROADMAP "Windows and Linux" 5); the hand checks of the art and of the zip; the zip on the release.
+- Released: the zip went onto v0.1.0 on 2026-11-22 (`BioForge-windows-x64.zip`, 100.6 MB, built from 94ef50d; SHA256SUMS.txt updated,
+  the download checked against it); the public repository synced on 2026-11-29 ("Sync from 1ff2b8d").
+- Not done: Linux and Steam Deck art (ROADMAP "Windows and Linux" 5); the hand checks of the art and of the zip; code signing (no
+  certificate; the docs explain Unblock for SmartScreen).
 
 ## Fix 2026-11-21: an idle requested in a walk starts in the next one (the zero-g height)
 

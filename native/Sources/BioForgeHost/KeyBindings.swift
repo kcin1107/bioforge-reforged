@@ -17,6 +17,9 @@ public struct KeyBindings: Equatable, Sendable {
         public let group: String
         public let output: Output
         public let defaults: [UInt16]          // [primary, alternate]
+        /// `title` and `group` in the interface language.
+        public var name: String { L(title) }
+        public var groupName: String { L(group) }
     }
 
     public static let slots = 2

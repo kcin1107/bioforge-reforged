@@ -38,8 +38,8 @@ platform, the Steam Deck setup and the default keys.
 
 The port runs the game's own scripts and data files, so rooms, fights, puzzles and dialogue follow the 1995 rules. Saves stay
 DOS saves: copy `GAME1.IM1` (or any slot up to `GAME9.IM1`) between the port and the DOS game and it loads on both sides. The
-voices and text come in English, German and French, as the GOG copy already holds all three. Music plays as General MIDI or as
-the AdLib arrangement the game shipped with.
+voices and text come in English, German and French, as the GOG copy already holds all three, and the port's own menus and
+settings follow that choice (or Spanish). Music plays as General MIDI or as the AdLib arrangement the game shipped with.
 
 On top of that the port adds:
 
@@ -60,14 +60,14 @@ next to it in the original, so the result stays pixel art in the game's 256 colo
 about 12 minutes to build. On Windows it runs on the graphics card (DirectX 12) and took 44 minutes on a GeForce GTX 1070. The
 Linux app has no High-Resolution Art yet. [docs/hd-art.md](docs/hd-art.md) explains the method and its limits.
 
-Readable Text is for the small monitor fonts. It adds one pixel between letters, a dark shadow and a brighter colour from the
+Readable Text is for the small monitor fonts. It adds a dark shadow and a brighter colour from the
 game's own palette. Subtitles get a darker box.
 
 | Original 320×200 | 4x art with Readable Text |
 | --- | --- |
 | <img src="docs/images/canyon-original.png" width="400" alt="Screenshot of the landing pad canyon in the original picture: blocky orange rock walls around a striped ring tunnel, a lift platform and a green pool"> | <img src="docs/images/canyon-4x.png" width="400" alt="Screenshot of the same canyon at 4x: the rock walls show fine ridges and cracks, and the ring tunnel and lift have clean edges"> |
 | <img src="docs/images/fight-original.png" width="400" alt="Screenshot of Lex's cell in the original picture: Lex faces the nurse robot above a subtitle in small grey-blue letters"> | <img src="docs/images/fight-4x-readable.png" width="400" alt="Screenshot of the same moment at 4x: smoother shading on Lex and the nurse robot, and the subtitle in brighter letters on a darker box"> |
-| <img src="docs/images/journal-original.png" width="400" alt="Screenshot of the journal on Lex's personal monitor in the original: thin grey-blue text that blends into the brick-patterned background"> | <img src="docs/images/journal-4x-readable.png" width="400" alt="Screenshot of the same journal page at 4x with Readable Text: white, evenly spaced letters with a dark shadow"> |
+| <img src="docs/images/journal-original.png" width="400" alt="Screenshot of the journal on Lex's personal monitor in the original: thin grey-blue text that blends into the brick-patterned background"> | <img src="docs/images/journal-4x-readable.png" width="400" alt="Screenshot of the same journal page at 4x with Readable Text: white letters with a dark shadow"> |
 
 <details>
 <summary>Three more comparisons: the alien platform hall, Caynan and the options dialog</summary>
@@ -82,7 +82,7 @@ game's own palette. Subtitles get a darker box.
 
 ## Status
 
-Version 0.1.0 came out on 21 November 2026 as a preview. A scripted run plays the whole game to the ending on every build, but
+Version 0.2.0 came out on 13 December 2026 as a preview (the first, 0.1.0, on 21 November). A scripted run plays the whole game to the ending on every build, but
 nobody has finished it by hand yet. Medium and Hard carry every difficulty effect of the original, though only Easy has been
 played through. Game controllers have not been tried on real hardware, and the Windows and Linux builds are younger than the
 Mac app.
@@ -119,7 +119,7 @@ distance-haze table and never uses it, so the port has no haze either.
 
 ## Credits
 
-BioForge was made by Origin Systems and published by Electronic Arts in 1995. [HDcube](https://github.com/Venomalia/HDcube), the model
+BioForge was made by Origin Systems and published by Electronic Arts in 1995. [HDcube](https://github.com/Venomalia/HDcube) (v4Digital, model A), the model
 behind the High-Resolution Art, is by Venomalia. The Windows and Linux app runs on [SDL3](https://www.libsdl.org/) and plays General MIDI through
 [TinySoundFont](https://github.com/schellingb/TinySoundFont). The full list of third-party software and licences ships with
 each download in `NOTICES.txt` ([native/package/NOTICES.txt](native/package/NOTICES.txt)).

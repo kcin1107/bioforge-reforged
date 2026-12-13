@@ -8,7 +8,7 @@ The Mac app has:
 - sound effects, and General MIDI or the original AdLib music;
 - subtitles, the PIMM screens and monitors;
 - the original options dialog with nine save slots in the DOS game's own `GAMEn.IM1` format, plus per-level autosaves;
-- Game > Language (English, German, French);
+- Game > Language (English, German, French), which also sets the language of the app's own menus and windows (plus Spanish for those);
 - optional Readable Text, and High-Resolution Art at 2x or 4x (built on the Mac, or on a Windows PC's graphics card, from your own game files);
 - Help > Report a Bug.
 
@@ -74,6 +74,14 @@ Game > Language switches speech and text between English, Deutsch and Français,
 
 The voices (`SOUND/<E|G|F>SAMPLES.FLX`), subtitles and captions, monitors and the options dialog change at once. An open
 options dialog changes on its next opening, and the intro movie on the next new game.
+
+The port's own texts follow the same choice: the menus, Settings > Controls, Help, alerts and sheets on the Mac, and the F1
+screen, message boxes and art offers on Windows and Linux, with key and button names as each language calls them
+("Ziffernblock 8", "Pavé num. 8"). The menu has a fourth entry, Español: the port's texts in Spanish with the game in English,
+since the original has no Spanish. Until the player picks a language, a Mac or PC whose first language is Spanish shows Spanish,
+and before a game folder is open a German or French system shows German or French. The texts are looked up by their English
+wording in `BioForgeHost/UITextTable.swift` (`UIText`, `L(...)`); a text missing there stays English. The F1 screen's font
+(SMALL.FNT) has capitals only and no accents: accents are drawn as pixels over the plain letter, ß as SS.
 
 ### Intro, movies and the ending
 
@@ -203,11 +211,10 @@ The SDL3 app's music, SoundFonts included, is covered under [The SDL3 app](build
 
 View > Readable Text (off by default) makes the game's text easier to read.
 
-- On monitors, the PIMM and the options dialog it adds one pixel between letters, a dark drop shadow and a brighter colour from
+- On monitors, the PIMM and the options dialog it adds a dark drop shadow and a brighter colour from
   the game's own palette, in the same hue.
-- A label that would no longer fit keeps the original spacing. A list whose text fitted keeps the original line breaks if the
-  spaced text would not.
-- Subtitles and captions already have spacing and a shadow. They get a darker box and the same brighter colour, except colours
+- Letter spacing and line breaks stay the original's.
+- Subtitles and captions already have a shadow. They get a darker box and the same brighter colour, except colours
   already at full brightness, so speakers stay apart.
 
 The original's text is equally small. Readable Text is an addition to the original.

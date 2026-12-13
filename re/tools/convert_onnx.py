@@ -1,7 +1,7 @@
 """Converts the 4x model used for High-Resolution Art to ONNX, for the Windows build to build the art pack itself with ONNX Runtime and DirectML
 (OnnxUpscaler.swift). The Mac uses convert_model.py (Core ML) instead.
 
-    <venv with torch, spandrel, onnx, onnxruntime>/python -I re/tools/convert_onnx.py 4x_HDCube_200k.pth OUT_DIR
+    <venv with torch, spandrel, onnx, onnxruntime>/python -I re/tools/convert_onnx.py 4xHDcubeDigital-A.pth OUT_DIR
 
 Writes OUT_DIR/HDCube.onnx: input "image" 1x3xHxW float RGB in 0..1, output "upscaled" 1x3x4Hx4W, any H and W (the builder sends the 70 sizes
 of PixelPackBuilder.bucket), fp32 weights, opset 17. Then checks ONNX Runtime on the CPU against PyTorch at a few sizes, one of them not a

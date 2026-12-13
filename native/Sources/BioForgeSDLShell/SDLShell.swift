@@ -84,6 +84,7 @@ public final class SDLShell: HostPlatform {
     public func start() {
         playLog.note("BioForge SDL \(buildStamp)")
         if playLog.previousEndedUnexpectedly { BugReport.keepCrashedRecording(logs: paths.logs) }
+        UIText.language = UIText.current(game: UIText.gameLanguage(store: store), store: store)
         input.setBindings(BindingsMigration.load(store), world: nil)
         if let saved = store.dictionary(forKey: Self.padBindingsKey) as? [String: String] { input.setPadBindings(PadBindings(propertyList: saved), world: nil) }
         folderEventType = SDL_RegisterEvents(1)
@@ -137,8 +138,8 @@ public final class SDLShell: HostPlatform {
     /// No usable folder: say so and offer the folder dialog (its answer comes back as a user event); "Quit" ends the program. Smoke runs don't ask.
     private func askForFolder(problem: String?) {
         guard smokeTicks == nil else { return }
-        let text = problem ?? "BioForge needs your own copy of the game. Choose the folder that contains BIOFORGE.EXE and a ROOMS folder. In a GOG installation it’s the Bioforge folder inside the app folder."
-        if Dialogs.box(text, buttons: ["Choose Folder…", "Quit"], window: window, warning: false) == 0 { Dialogs.chooseFolder(window: window) } else { quit = true }
+        let text = problem ?? L("BioForge needs your own copy of the game. Choose the folder that contains BIOFORGE.EXE and a ROOMS folder. In a GOG installation it’s the Bioforge folder inside the app folder.")
+        if Dialogs.box(text, buttons: [L("Choose Folder…"), L("Quit")], window: window, warning: false) == 0 { Dialogs.chooseFolder(window: window) } else { quit = true }
     }
 
     private func folderChosen(_ path: String?) {
@@ -174,6 +175,7 @@ public final class SDLShell: HostPlatform {
         game = g
         settings = Settings.load(game: g)
         settings.apply(defaults: store)        // General MIDI stays the setting; the audio output plays it as AdLib when there is no SoundFont
+        UIText.language = UIText.current(game: settings.language, store: store)
         settings.onChange = { [weak self] in
             MainActor.assumeIsolated {      // the player's changes come from the main loop
                 guard let self else { return }
@@ -204,7 +206,7 @@ public final class SDLShell: HostPlatform {
         guard let resources else { return }
         do { start(try GameSession.newGame(resources: resources)) } catch {
             log.error("game", "new game: \(String(describing: error))")
-            Dialogs.box("A new game couldn’t be started.", error.localizedDescription, window: window)
+            Dialogs.box(L("A new game couldn’t be started."), error.localizedDescription, window: window)
         }
     }
 
@@ -228,7 +230,7 @@ public final class SDLShell: HostPlatform {
             log.info("game", "loaded \(url.displayPath)")
         } catch {
             log.error("game", "BIOFORGE_LOAD \(url.displayPath):\(error.localizedDescription)")
-            if fallBackToNewGame { newGame() } else { Dialogs.box("The save couldn’t be opened.", error.localizedDescription, window: window) }
+            if fallBackToNewGame { newGame() } else { Dialogs.box(L("The save couldn’t be opened."), error.localizedDescription, window: window) }
         }
     }
 

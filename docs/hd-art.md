@@ -49,6 +49,9 @@ A pack made by an older version (frames in the 'BFX2' format, without smoothed o
 app offers a finished one as "Update the 4x art?". Packs built before monitors were added offer Build again, which adds only
 the monitor art.
 
+A pack built with an older model (HDcube v1) is deleted by the next build and made again with the current one (`model` stamp file in the pack
+folder; `PixelPackBuilder.version` 4), so the app offers it as "Update the art?" like any older pack.
+
 ### On Windows
 
 The Windows app builds the same packs, on the graphics card instead of the Neural Engine. It runs HDcube, converted to ONNX by
@@ -85,7 +88,9 @@ The Linux and Steam Deck app has no High-Resolution Art.
 
 ### The model
 
-The guide is the model [4x_HDCube_200k](https://github.com/Venomalia/HDcube/tree/main/v1) by Venomalia. The app runs it with
+The guide is the model [4xHDcubeDigital-A](https://github.com/Venomalia/HDcube/tree/main/v4Digital) (HDcube v4Digital, model A) by Venomalia,
+pinned to commit 3c54c279 (SHA-256 f3a02798…). It replaced v1 (4x_HDCube_200k) on 2026-12-13, with the author's permission; the choice and the
+comparison are in `re/NOTES.md` (HDcube versions compared). The app runs it with
 Core ML on the Neural Engine, which leaves the CPU and GPU to the game.
 
 The model is converted with 70 fixed input sizes, which is what lets it run there. Each crop is grown with real screen pixels,
@@ -96,18 +101,18 @@ as much as the GPU does (2.6%). The GPU starved the game and the window server; 
 the GPU.
 
 The model's licence (changed on 2026-10-19; it was CC0 before) allows redistributing the original file only, unmodified, and
-claims nothing on the images it makes. **The author, Venomalia, gave permission on 2026-11-21 to ship the converted model in
+claims nothing on the images it makes. **The author, Venomalia, gave permission on 2026-11-21 (v1) and 2026-12-13 (v4Digital A) to ship the converted model in
 BioForge**, so signed builds include it, with its licence file.
 
 `native/build-app.sh` downloads the model at a pinned commit and checks its SHA-256. It converts it with
-`re/tools/convert_model.py` (cached in `native/build/cache/model2`) and puts the converted model and the licence in the app.
+`re/tools/convert_model.py` (cached in `native/build/cache/model4a`) and puts the converted model and the licence in the app.
 
 This needs `BIOFORGE_ML_PYTHON`, a Python 3.12 with `torch`, `spandrel` and `coremltools`. Without it, the app is built
 without the model and can't build art. `BIOFORGE_HD_MODEL=/path/HDCube.mlmodelc` gives `swift run` a model.
 
 ```bash
 BIOFORGE_ML_PYTHON=<venv>/bin/python native/build-app.sh
-<venv>/bin/python -I re/tools/pixel_pack.py --model 4x_HDCube_200k.pth --scale 4 --level CHAOS
+<venv>/bin/python -I re/tools/pixel_pack.py --model 4xHDcubeDigital-A.pth --scale 4 --level CHAOS
 ```
 
 ### Reference implementation and hand fixes

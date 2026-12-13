@@ -70,8 +70,9 @@ struct SettingsScreenTests {
         s.handle(.down); s.handle(.activate); #expect(h.muted)
         s.handle(.down); s.handle(.right); #expect(h.language == "G")
         s.handle(.right); #expect(h.language == "F")
+        s.handle(.right); #expect(h.language == "S")              // Spanish: the port's texts only (UIText)
         s.handle(.right); #expect(h.language == "E")
-        s.handle(.left); #expect(h.language == "F")
+        s.handle(.left); #expect(h.language == "S")
         s.handle(.down); s.handle(.right); #expect(h.readableText)
         #expect(s.cursor == 5)
     }

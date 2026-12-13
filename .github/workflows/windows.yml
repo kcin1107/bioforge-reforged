@@ -1,0 +1,127 @@
+# Builds the Windows SDL3 app and its zip on a GitHub Windows runner (the same native/package-windows.ps1 as on a Windows PC), runs the test
+# suites and the smoke run of the unzipped package. The game data (Nick's own GOG copy: game/app's Bioforge and GAMEDAT, zipped and
+# encrypted) is the asset of this private repository's `ci-data` release; the passphrase is the secret BIOFORGE_DATA_PASSPHRASE. It is
+# only unpacked into the runner's temp folder, never bundled. Without the secret (a fork's pull request) the data steps are skipped.
+# The runner has no GPU, so High-Resolution Art is only checked as far as ONNX Runtime goes (the CPU path).
+# The zip is a workflow artifact; nothing is published to a release.
+name: Windows
+
+on:
+  pull_request:
+    paths: ['native/**', 're/tools/convert_onnx.py', '.github/workflows/windows.yml']
+  push:
+    branches: [main]
+    paths: ['native/**', 're/tools/convert_onnx.py', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SDL_VERSION: 3.4.20
+  SDL_SHA256: 1EC3009655EE37B1F73E52B3B120ACC5AFD8ABAF9532F3303B1BF1DFE91B5969   # SDL3-devel-<version>-VC.zip; as package-linux.sh, change the pins together
+  DATA_SHA256: 39AF5A83FA4C8FEE6E01AA611979297BB18262AEFD5B8651B2F0A76CEF2E2197  # bioforge-data.zip.enc on the ci-data release
+  SMOKE_LINE: 'smoke: level TITLE tick 900 camera NONE frame 50e055142d28b295'                # as package-windows.ps1, the Mac and Linux
+
+jobs:
+  build:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: compnerd/gha-setup-swift@main
+        with:
+          swift-version: swift-6.4.2-release
+          swift-build: 6.4.2-RELEASE
+      - name: Visual Studio developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: SDL3
+        run: |
+          $zip = "$env:RUNNER_TEMP\sdl3.zip"
+          Invoke-WebRequest -UseBasicParsing "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL_VERSION/SDL3-devel-$env:SDL_VERSION-VC.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:SDL_SHA256) { throw 'SDL3 zip does not match its pinned SHA-256' }
+          Expand-Archive $zip "$env:RUNNER_TEMP\sdl3"
+          New-Item -ItemType Directory -Force native\ThirdParty | Out-Null
+          Move-Item "$env:RUNNER_TEMP\sdl3\SDL3-$env:SDL_VERSION" native\ThirdParty\SDL3
+          "$PWD\native\ThirdParty\SDL3\lib\x64" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Game data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASSPHRASE: ${{ secrets.BIOFORGE_DATA_PASSPHRASE }}
+        run: |
+          if (-not $env:PASSPHRASE) { Write-Host 'no BIOFORGE_DATA_PASSPHRASE (a fork?): the tests that need the game data will fail or skip'; exit 0 }
+          $dir = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\data"
+          gh release download ci-data -R $env:GITHUB_REPOSITORY -p bioforge-data.zip.enc -D $dir
+          if ($LASTEXITCODE -ne 0) { throw 'could not download the ci-data release asset' }
+          if ((Get-FileHash "$dir\bioforge-data.zip.enc" -Algorithm SHA256).Hash -ne $env:DATA_SHA256) { throw 'bioforge-data.zip.enc does not match its pinned SHA-256' }
+          $env:PASSPHRASE | Out-File -NoNewline -Encoding ascii "$dir\pass"
+          & "$env:ProgramFiles\Git\usr\bin\openssl.exe" enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$dir\bioforge-data.zip.enc" -out "$dir\data.zip" -pass "file:$dir\pass"
+          if ($LASTEXITCODE -ne 0) { throw 'decryption failed (wrong passphrase?)' }
+          Remove-Item "$dir\pass", "$dir\bioforge-data.zip.enc"
+          Expand-Archive "$dir\data.zip" $dir; Remove-Item "$dir\data.zip"
+          if (-not (Test-Path "$dir\Bioforge\BIOFORGE.EXE")) { throw 'no Bioforge\BIOFORGE.EXE in the game data' }
+          "BIOFORGE_DATA=$dir\Bioforge" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/cache@v4
+        with:
+          path: native/dist/cache
+          key: windows-art-${{ hashFiles('native/package-windows.ps1', 're/tools/convert_onnx.py') }}
+      - name: Python for the art model conversion
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install spandrel onnx onnxruntime numpy pillow
+      - name: Package (build, DLLs, package checks, zip)
+        working-directory: native
+        run: ./package-windows.ps1 -NoSmoke -HdPython (Get-Command python).Source
+      - name: Smoke run of the unzipped package (bare PATH)
+        working-directory: native
+        run: |
+          $zip = Get-ChildItem dist\BioForge-*-windows-x64.zip | Select-Object -First 1
+          $tmp = Join-Path $env:RUNNER_TEMP 'unzipped'
+          Expand-Archive $zip.FullName $tmp
+          $exe = Get-ChildItem $tmp -Recurse -Filter BioForgeSDL.exe | Select-Object -First 1
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:APPDATA = Join-Path $tmp 'AppData'; New-Item -ItemType Directory $env:APPDATA | Out-Null
+          $env:SDL_VIDEO_DRIVER = 'offscreen'; $env:SDL_AUDIO_DRIVER = 'dummy'; $env:BIOFORGE_SDL_SMOKE = '900'
+          if (-not $env:BIOFORGE_DATA) {
+            # No game data: only check that every DLL loads.
+            $p = Start-Process $exe.FullName -WorkingDirectory $tmp -PassThru -NoNewWindow
+            if (-not $p.WaitForExit(30000)) { $p.Kill(); Write-Host 'still running after 30 s (waiting for a game folder): the DLLs loaded' }
+            elseif ($p.ExitCode -eq -1073741515) { throw 'a DLL is missing from the zip (0xC0000135)' }
+            else { Write-Host "exit code $($p.ExitCode) (no game data)" }
+            exit 0
+          }
+          $env:BIOFORGE_SDL_SHOT = Join-Path $tmp 'shot.bmp'
+          # .NET's Process, as package-windows.ps1: it waits for a Windows-subsystem program and reports its exit code reliably.
+          $psi = [System.Diagnostics.ProcessStartInfo]::new($exe.FullName)
+          $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.WorkingDirectory = $tmp
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $o = $p.StandardOutput.ReadToEndAsync(); $e = $p.StandardError.ReadToEndAsync(); $p.WaitForExit()
+          $out = $o.Result.Trim()
+          Write-Host "$out (exit code $($p.ExitCode))"
+          if ($p.ExitCode -ne 0 -or $out -ne $env:SMOKE_LINE) { Write-Host $e.Result; throw "smoke run failed: expected '$env:SMOKE_LINE' and exit code 0" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BioForge-windows-x64
+          path: native/dist/BioForge-*-windows-x64.zip
+          if-no-files-found: error
+      - name: swift test (Core, Host, SDL and Windows suites, with the game data)
+        working-directory: native
+        run: swift test
+      - name: High-Resolution Art through ONNX Runtime
+        working-directory: native
+        run: |
+          $c = (Resolve-Path dist\cache).Path
+          $dir = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\ort"
+          Copy-Item "$c\microsoft.ml.onnxruntime.directml.1.24.4\runtimes\win-x64\native\onnxruntime.dll", "$c\microsoft.ai.directml.1.15.4\bin\x64-win\DirectML.dll", "$c\onnx4a\HDCube.onnx" $dir
+          $env:BIOFORGE_HD_MODEL = "$dir\HDCube.onnx"; $env:BIOFORGE_ORT_DIR = "$dir"
+          # The runner has no DirectX 12 graphics card, so the DirectML tests can't run here (they do on a Windows PC: native/WINDOWS_CHECK.md).
+          swift test --filter "OnnxUpscalerTests|SDLArtTests|PixelPack" --skip "DirectML|directML|aFourTimesPictureInRangeForAnySize"

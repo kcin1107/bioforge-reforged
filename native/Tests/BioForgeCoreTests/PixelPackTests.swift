@@ -267,6 +267,23 @@ struct PixelPackMonitorTests {
     }
     #endif
 
+    /// A pack built with an older model has frames that look current, so the first run deletes them; a stopped run of this version keeps its frames.
+    @Test func framesOfAnOlderModelAreRebuilt() throws {
+        let g = try requireGame()
+        let root = PixelPackTests.tempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let old = root.appendingPathComponent("rooms/BLNK/OLD.0.frm")
+        try FileManager.default.createDirectory(at: old.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("BFX3old".utf8).write(to: old)
+        try Data("3\n".utf8).write(to: root.appendingPathComponent("complete"))
+        try Self.builder(g, root, monitors: ["BLNK"]).run(isCancelled: { false }, progress: { _ in }, roomDone: { _ in })
+        #expect(!FileManager.default.fileExists(atPath: old.path), "a v1 frame is gone")
+        try FileManager.default.createDirectory(at: old.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: old)
+        try Self.builder(g, root, monitors: ["BLNK"]).run(isCancelled: { false }, progress: { _ in }, roomDone: { _ in })
+        #expect(FileManager.default.fileExists(atPath: old.path), "the same model's frames stay")
+    }
+
     /// A pack finished before the monitor pass (an empty marker) is offered again, and a run builds only what it lacks.
     @Test func oldMarkerCountsAsIncomplete() throws {
         let g = try requireGame()
@@ -280,6 +297,8 @@ struct PixelPackMonitorTests {
         try Data("2\n".utf8).write(to: marker)
         #expect(!PixelPackBuilder.isComplete(root: root), "version 2: blocky outlines")
         try Data("3\n".utf8).write(to: marker)
+        #expect(!PixelPackBuilder.isComplete(root: root), "version 3: made with HDcube v1")
+        try Data("4\n".utf8).write(to: marker)
         #expect(PixelPackBuilder.isComplete(root: root))
 
         try Data().write(to: marker)

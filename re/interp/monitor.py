@@ -981,7 +981,7 @@ class Monitor:
             cur = ''
             for word in para.split(' '):
                 t = (cur + ' ' + word) if cur else word
-                if cur and fnt.width(t) > width:
+                if cur and fnt.width(t, 1) > width:
                     lines.append(cur)
                     cur = word
                 else:
@@ -993,8 +993,8 @@ class Monitor:
         text = self.expand(text)
         fnt = font(e.header[1])
         base = e.y + (e.h + fnt.height) // 2 - (1 if fnt.height % 2 == 0 else 0)
-        x = e.x + (e.w - fnt.width(text)) // 2
-        fnt.draw((img, 320, 200), x, base, text, e.colour(state), baseline=True)
+        x = e.x + (e.w - (fnt.width(text, 1) - 1)) // 2     # every font has character spacing 1 (FUN_1278_0277; FUN_1260_0a0a)
+        fnt.draw((img, 320, 200), x, base, text, e.colour(state), spacing=1, baseline=True)
 
     def draw_list(self, img, e):
         fnt = font(e.header[1])
@@ -1005,7 +1005,7 @@ class Monitor:
             stamp = e.entry_times[i] if i < len(e.entry_times) else None
             rows += [(ln, st) for ln in self.wrap(self.expand(t, stamp), fnt, e.w)]
         for i, (ln, st) in enumerate(rows[e.top:e.top + max(e.h // lh, 1)]):
-            fnt.draw((img, 320, 200), e.x, e.y + i * lh, ln, e.colour(st))
+            fnt.draw((img, 320, 200), e.x, e.y + i * lh, ln, e.colour(st), spacing=1)
 
     def expand(self, text, stamp=None):
         """Substitute a label at the current time or a list entry at its award time."""

@@ -496,7 +496,7 @@ struct MechanicsTests {
         var fb = Framebuffer()
         w.renderPresentation(into: &fb)
         #expect(fb.pixels[60 * 320 + 160] == 131 && fb.pixels[100 * 320 + 60] == 141 && fb.pixels[170 * 320 + 290] == 44)
-        #expect(fb.pixels.reduce(0) { $0 + Int($1) } == 7259828)
+        #expect(fb.pixels.reduce(0) { $0 + Int($1) } == 7259020)
         #expect(fb.pixels[(60 * 320 + 40)..<(60 * 320 + 280)].allSatisfy { (128...145).contains($0) })
         #expect(w.options?.activate("RETURN") == nil && w.options?.closed == false)
         w.setCamera("BLK6", "test")                                          // a real switch drops the picture
@@ -513,7 +513,7 @@ struct MechanicsTests {
         #expect(w.isOptionsOpen)
         var fb = Framebuffer()
         w.renderPresentation(into: &fb)
-        #expect(fb.pixels[60 * 320 + 160] == 137 && fb.pixels[100 * 320 + 60] == 135 && fb.pixels.reduce(0) { $0 + Int($1) } == 7529057)
+        #expect(fb.pixels[60 * 320 + 160] == 137 && fb.pixels[100 * 320 + 60] == 135 && fb.pixels.reduce(0) { $0 + Int($1) } == 7528410)
         #expect(fb.pixels[(60 * 320 + 40)..<(60 * 320 + 280)].allSatisfy { (128...145).contains($0) })
     }
 
