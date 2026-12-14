@@ -50,10 +50,10 @@ native/                   Swift package (Xcode 27 / Swift 6.4, no third-party pa
                           FramebufferView (the picture fills the window, keeping its shape), Shader (palette lookup with crisp
                           edges at any scale), SoundOutput: AVAudioEngine output for the Host's AudioScheduler, the DLS General MIDI synth and the OPL2 source node, main)
   Package.swift           the package: targets BioForgeCore, BioForgeHost, BioForgeApp (macOS), CSDL3, CTinySoundFont, BioForgeSDLShell and BioForgeSDL (Linux, Windows, or the Mac with BIOFORGE_SDL=1) and their tests; CMiniz off macOS; COnnxRuntime and BioForgeWindowsTests on Windows only
-  Resources/              AppIcon.png (the fallback app icon, original artwork) and make_icon.py, which draws it; gog_icon.py, which makes the icon from the GOG release's goggame-*.ico at build time
+  Resources/              AppIcon.png (the app icon on every platform, the GOG release's hand) and gog_icon.py, which made it from goggame-*.ico; make_icon.py, which draws the former icon (original artwork)
   VERSION                 the app's version (0.2.1), read by build-app.sh and notarize.sh
   notarize.sh             notarizes and staples a --sign build, writes dist/BioForge-<version>-mac.zip
-  build-app.sh            builds build/BioForge.app (release, ad-hoc signed or with --sign a universal Developer ID build with no GOG icon and with the art model, Info.plist and AppIcon.icns written here, the icon from the game folder's GOG icon when present; with BIOFORGE_ML_PYTHON it also downloads, checks and converts the art model into the app; build/ and build/cache are ignored)
+  build-app.sh            builds build/BioForge.app (release, ad-hoc signed or with --sign a universal Developer ID build with the art model, Info.plist and AppIcon.icns written here; with BIOFORGE_ML_PYTHON it also downloads, checks and converts the art model into the app; build/ and build/cache are ignored)
   Sources/CSDL3/          SDL3 as a Swift system library (module.modulemap; shim.h with the flag macros Swift can't import); pkg-config sdl3 on Linux and the Mac, native/ThirdParty/SDL3 (ignored) or SDL3_DIR on Windows
   Sources/CTinySoundFont/ TinySoundFont v0.9 (MIT): include/tsf.h unmodified at a pinned commit, tsf.c builds it (TSF_NO_STDIO); only with the SDL targets
   Sources/CMiniz/         miniz 3.1.2 (MIT, miniz.c/miniz.h unmodified) and bf_deflate.c: raw DEFLATE for the art packs on Windows and Linux (Foundation does it on Apple platforms); not in the Mac's package graph

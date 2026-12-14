@@ -1,5 +1,5 @@
 // The icon and version information of BioForgeSDL.exe (BioForge.exe in the zip); package-windows.ps1 compiles it with rc.exe and links it in.
-// AppIcon.ico is native/Resources/AppIcon.png (original artwork, not GOG's) at 16 to 256 pixels, made with Pillow:
+// AppIcon.ico is native/Resources/AppIcon.png (the GOG release's hand) at 16 to 256 pixels, made with Pillow:
 //   Image.open("AppIcon.png").save("AppIcon.ico", sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
 #include <winver.h>
 

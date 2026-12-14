@@ -3,7 +3,7 @@
 # your BioForge folder and remembers it.
 #   ./build-app.sh                          ad-hoc signed, this Mac's architecture (development)
 #   ./build-app.sh --sign "<Developer ID>"  a build to hand out: universal (Apple silicon and Intel), signed with the hardened runtime and a
-#                                           secure timestamp (as notarization needs; then ./notarize.sh), the original-artwork icon and the
+#                                           secure timestamp (as notarization needs; then ./notarize.sh), and the
 #                                           art model (shipped with its author's permission)
 # The version is native/VERSION.
 set -eu
@@ -57,18 +57,10 @@ elif [ -n "${BIOFORGE_ML_PYTHON:-}" ]; then
 else
     echo "BIOFORGE_ML_PYTHON is not set: building without the High-Resolution Art model" >&2
 fi
-# The icon: in a development build the GOG release's hand (Resources/gog_icon.py, from goggame-*.ico next to the BIOFORGE_DATA folder, default
-# ../game/app/Bioforge) when it is there; else, and always in a signed build (no GOG/EA art is handed out), Resources/AppIcon.png (original
-# artwork, Resources/make_icon.py) -> every size macOS wants -> AppIcon.icns
+# The icon: Resources/AppIcon.png (the GOG release's hand, Resources/gog_icon.py) -> every size macOS wants -> AppIcon.icns
 iconset="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$iconset"
 icon=Resources/AppIcon.png
-gog_ico="$(ls "$(dirname "${BIOFORGE_DATA:-$PWD/../game/app/Bioforge}")"/goggame-*.ico 2>/dev/null | head -n 1 || true)"
-if [ "$identity" = - ] && [ -n "$gog_ico" ] && [ -x ../re/.venv/bin/python ] && ../re/.venv/bin/python -I Resources/gog_icon.py "$gog_ico" "$iconset/../AppIcon.png"; then
-    icon="$iconset/../AppIcon.png"
-else
-    [ "$identity" != - ] || echo "No GOG icon found: using Resources/AppIcon.png" >&2
-fi
 for s in 16 32 128 256 512; do
     sips -z $s $s "$icon" --out "$iconset/icon_${s}x${s}.png" >/dev/null
     sips -z $((s * 2)) $((s * 2)) "$icon" --out "$iconset/icon_${s}x${s}@2x.png" >/dev/null

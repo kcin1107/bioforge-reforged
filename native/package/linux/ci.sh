@@ -33,7 +33,7 @@ fetch() {   # url sha256 file
 fetch "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz" $SDL_SHA256 "SDL3-$SDL_VERSION.tar.gz"
 sum_var=RUNTIME_SHA256_$machine
 fetch "https://github.com/AppImage/type2-runtime/releases/download/$RUNTIME_TAG/runtime-$machine" "${!sum_var}" "runtime-$machine"
-convert "$native/Resources/AppIcon.png" -resize 256x256 "$cache/bioforge-256.png"     # the original-artwork icon, never GOG's
+convert "$native/Resources/AppIcon.png" -resize 256x256 "$cache/bioforge-256.png"
 
 commit=$(git rev-parse --short HEAD)
 out="BioForge-$commit-$machine.AppImage"

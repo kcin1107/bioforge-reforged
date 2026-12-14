@@ -41,7 +41,7 @@ fetch() {   # url sha256 file
     if [ "$(shasum -a 256 "$file" | cut -d' ' -f1)" != "$sum" ]; then echo "checksum mismatch: $file" >&2; rm -f "$file"; exit 1; fi
 }
 fetch "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz" $SDL_SHA256 "SDL3-$SDL_VERSION.tar.gz"
-sips -z 256 256 "$native/Resources/AppIcon.png" --out "$cache/bioforge-256.png" >/dev/null     # the original-artwork icon, never GOG's
+sips -z 256 256 "$native/Resources/AppIcon.png" --out "$cache/bioforge-256.png" >/dev/null
 
 commit=$(git rev-parse --short HEAD)
 git diff --quiet HEAD -- . 2>/dev/null || commit="$commit-dirty"

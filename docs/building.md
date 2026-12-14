@@ -44,9 +44,9 @@ them), then checks that Lex can move again, and after a death that the reload di
 `native/build-app.sh` builds `native/build/BioForge.app`, a double-clickable release build. It is ad-hoc signed, so on another
 Mac it opens with right-click > Open. The script also keeps `native/build/BioForge.app.dSYM` for symbolicating crash reports.
 
-The app icon is the GOG release's robotic hand. `native/Resources/gog_icon.py` makes it from `goggame-*.ico` in your game
-folder when `build-app.sh` runs, so GOG's artwork stays out of the repository. Without that file the icon is
-`native/Resources/AppIcon.png`, original artwork drawn by `make_icon.py`.
+The app icon is the GOG release's robotic hand. `native/Resources/gog_icon.py` made `native/Resources/AppIcon.png`
+from `goggame-*.ico`, and every build on every platform uses it. The artwork belongs to its owners and is not under the MIT
+licence. `make_icon.py` draws the former icon, original artwork, over `AppIcon.png`; `AppIcon.ico` is then made again from it.
 
 ### Building a release: signing and notarizing
 
@@ -54,8 +54,7 @@ To make a build to hand out:
 
 1. Store the notarytool credentials once with `xcrun notarytool store-credentials <profile>`.
 2. Run `native/build-app.sh --sign "Developer ID Application: <name> (<team>)"`. It builds a universal app (Apple silicon and
-   Intel, macOS 14 or later), signed with the hardened runtime and a secure timestamp. The app gets the original-artwork icon
-   (never the GOG icon) and the art model, from `BIOFORGE_ML_PYTHON` or the converted copy in `native/build/cache`.
+   Intel, macOS 14 or later), signed with the hardened runtime and a secure timestamp. The app gets the art model, from `BIOFORGE_ML_PYTHON` or the converted copy in `native/build/cache`.
 3. Run `native/notarize.sh` with `NOTARY_PROFILE=<profile>`. It notarizes the app, staples the ticket and writes
    `native/dist/BioForge-<version>-mac.zip`. The version comes from `native/VERSION`.
 
@@ -161,7 +160,7 @@ normal FUSE start is checked on a real Linux system.
 The package holds:
 
 - the program and `libSDL3.so.0`;
-- the desktop file and the original-artwork icon;
+- the desktop file and the icon;
 - `native/package/README.txt`, `NOTICES.txt` and `licenses/` (SDL's zlib, HIDAPI and yuv2rgb notices, Swift's Apache 2.0 with
   the runtime exception, ICU's Unicode licence).
 

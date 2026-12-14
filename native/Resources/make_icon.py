@@ -1,4 +1,4 @@
-"""Draws native/Resources/AppIcon.png, the app icon (1024 x 1024, full-bleed square: macOS rounds the corners itself).
+"""Draws the former app icon over native/Resources/AppIcon.png, to go back to original artwork (1024 x 1024, full-bleed square: macOS rounds the corners itself).
 
     re/.venv/bin/python -I native/Resources/make_icon.py
 

@@ -1,9 +1,8 @@
 """Makes the app icon from the GOG release's icon (goggame-*.ico, a glowing robotic hand in a silver ring; the 1995 DOS game has none).
 
-    re/.venv/bin/python -I native/Resources/gog_icon.py GOGGAME.ico OUT.png
+    re/.venv/bin/python -I native/Resources/gog_icon.py game/app/goggame-1207659125.ico native/Resources/AppIcon.png
 
-Called by build-app.sh when the game folder has the file, so GOG's artwork never goes into the repository; without it the app keeps
-AppIcon.png. The 256 px picture loses the silver ring (macOS draws icons as rounded squares and would box a round one in grey), its
+Made AppIcon.png, the icon of every build; package/windows/AppIcon.ico is made from that (see BioForge.rc). The 256 px picture loses the silver ring (macOS draws icons as rounded squares and would box a round one in grey), its
 dark disc is enlarged to 1024 px (Lanczos) and blended into the same dark colour out to the corners."""
 import sys
 

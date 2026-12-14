@@ -58,4 +58,5 @@ Legal
 -----
 BioForge is a trademark of Electronic Arts Inc. This is an unofficial fan port; it
 is not affiliated with, endorsed or sponsored by Electronic Arts, Origin Systems
-or GOG. See NOTICES.txt for the third-party software it includes.
+or GOG. The app icon is artwork from the GOG release and belongs to its owners.
+See NOTICES.txt for the third-party software it includes.

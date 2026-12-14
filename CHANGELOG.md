@@ -4,6 +4,7 @@
 
 - Windows: the program in the zip is now `BioForge.exe` (it was `BioForgeSDL.exe`), so it's easy to find among the DLLs. The readme and the player guide say that nothing is installed or downloaded, to extract the zip before starting, what SmartScreen asks, and what Smart App Control does.
 - Windows: when the graphics card can't build High-Resolution Art (no DirectX 12), the message says so in plain words instead of showing the runtime's error.
+- All downloads were rebuilt after the release with the GOG release's icon, the robotic hand. The game code is the same.
 
 ## 0.2.0 (preview, 2026-12-13)
 
