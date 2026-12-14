@@ -31,9 +31,11 @@ SNAP=$WORK/snapshot
 # 1. Snapshot: tracked files only, minus the private parts.
 #    re/decomp is decompiled game code and must never be public; re/out holds surveys with
 #    game-script excerpts; AGENTS.md / CLAUDE.md / .claude are agent instructions.
+#    .github/workflows is CI for this repo only: on the public repo a v* tag would rebuild and
+#    overwrite the release's AppImages, and the Windows job needs this repo's game data.
 mkdir "$SNAP"
 git -C "$ROOT" archive HEAD | tar -x -C "$SNAP"
-rm -rf "$SNAP/re/decomp" "$SNAP/re/out" "$SNAP/AGENTS.md" "$SNAP/CLAUDE.md" "$SNAP/.claude"
+rm -rf "$SNAP/re/decomp" "$SNAP/re/out" "$SNAP/AGENTS.md" "$SNAP/CLAUDE.md" "$SNAP/.claude" "$SNAP/.github/workflows"
 # One exception: re/out/script_tokens.txt, the engine's keyword/opcode table that re/interp and
 # re/formats load on import. No script excerpts; the same table is public in ScriptTokens.swift.
 mkdir "$SNAP/re/out"

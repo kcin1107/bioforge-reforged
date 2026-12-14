@@ -171,7 +171,8 @@ filtered export of it, one commit per sync, made by `tools/publish_public.sh <cl
 run from `main`:
 
 - It takes the tracked files of HEAD (`git archive`) and drops `re/decomp/`, `re/out/`,
-  `AGENTS.md`, `CLAUDE.md` and `.claude/`. It keeps one file of `re/out`: `script_tokens.txt`, the
+  `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.github/workflows/` (CI for this repository only; on the
+  public repo a `v*` tag would rebuild the release's AppImages). It keeps one file of `re/out`: `script_tokens.txt`, the
   engine's keyword and opcode table that `re/interp` and `re/formats` load on import (no script
   excerpts; the same table is in `ScriptTokens.swift`).
 - Leak check, which aborts on any hit: home paths, e-mail addresses (outside the third-party
