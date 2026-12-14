@@ -4219,6 +4219,8 @@ Findings (not live checks against the original; this path has no original to mat
   `convert_onnx.py` (ONNX check 5.1e-6 against 1e-4) run unchanged; the pack `version` is 4 and a run deletes frames without a
   matching `model` stamp, since the files of the old model look the same as new ones; the converted-model caches are renamed
   (`model4a`, `onnx4a`) so an old v1 conversion is never reused. Not done here: looking at a full A pack in play.
+- **README 4x screenshots retaken with v4Digital A (2026-12-14)** from the app's own 4x pack (version 4), with the settings in the table above;
+  Readable Text on for the `*-readable` ones, off for canyon and platform. `options-4x-readable` now has the original's letter spacing too.
 - Before the switch, the recommendation was: stay on v1 and ask Venomalia.
   - A gives the cleanest painted markings and edges, keeps dithering as grain instead of blobs or flat patches, costs the same model time
     and converts unchanged.
