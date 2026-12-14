@@ -183,7 +183,7 @@ and Windows downloads. The SDL and runtime pins are in both `package-linux.sh` a
 `.github/workflows/windows.yml` runs on a `windows-2022` runner for pushes to `main` and pull requests that touch `native/`. It sets up
 Swift, the Visual Studio environment and the pinned SDL3 (`SDL_VERSION` and `SDL_SHA256` in the workflow: change them with the
 other pins), runs `native/package-windows.ps1 -NoSmoke` (the art model is converted with a CPU PyTorch; `native/dist/cache` is cached),
-runs the smoke run of the unzipped `BioForgeSDL.exe` with a bare `PATH` (the same frame digest as the Mac and Linux), and runs
+runs the smoke run of the unzipped `BioForge.exe` with a bare `PATH` (the same frame digest as the Mac and Linux), and runs
 `swift test` and the ONNX Runtime art tests. The game data is a private copy: `game/app`'s `Bioforge` and `GAMEDAT` zipped, encrypted
 with `openssl enc -aes-256-cbc -pbkdf2 -iter 200000`, and attached as `bioforge-data.zip.enc` to this private repository's `ci-data`
 release (pinned by `DATA_SHA256` in the workflow); the passphrase is the repository secret `BIOFORGE_DATA_PASSPHRASE`. Never copy that
@@ -195,7 +195,7 @@ graphics card, so the DirectML tests are skipped there and `aFourTimesPictureOnT
 `native/package-windows.ps1` first ran on a Windows PC on 2026-11-22; its zip is `BioForge-windows-x64.zip` on the v0.1.0 release (the hand checks of it are still in progress). Run it in the
 Visual Studio developer PowerShell (`native/WINDOWS_CHECK.md`, "Packaging"). The script:
 
-1. builds a release `BioForgeSDL.exe` for the Windows subsystem (no console window), with an icon and version resource
+1. builds a release `BioForgeSDL.exe` (named `BioForge.exe` in the zip) for the Windows subsystem (no console window), with an icon and version resource
    (`native/package/windows/BioForge.rc`, and `AppIcon.ico` made from `AppIcon.png`);
 2. collects the DLLs it needs by walking `dumpbin /dependents`: `SDL3.dll`, the Swift runtime and Foundation DLLs, and the
    Visual C++ runtime, app-local from the Build Tools' redist folder (Windows' own DLLs stay out);

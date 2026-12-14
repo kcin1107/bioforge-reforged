@@ -7,9 +7,13 @@ your own copy of it: no game files are included. Only the GOG release 2.1.0.14
 
 First start
 -----------
-- Windows: unzip the whole folder anywhere and start BioForgeSDL.exe. The program is
-  not signed, so Windows SmartScreen may say it protected your PC: choose
-  "More info", then "Run anyway".
+- Windows: nothing is installed and nothing is downloaded; everything is in this
+  folder. Extract the whole zip first (right-click it, Extract All), then start
+  BioForge.exe from the extracted folder. Started from inside the zip, it can't
+  find its DLLs. The program is not signed yet, so Windows SmartScreen may say
+  "Windows protected your PC": choose "More info", then "Run anyway". It asks
+  only once. On some new Windows 11 PCs, Smart App Control blocks unsigned
+  programs without that choice; then the program can't run on that PC yet.
 - Linux and Steam Deck: make the .AppImage file executable (Properties >
   Permissions, or chmod +x) and start it. On a Steam Deck, do the first start in
   Desktop Mode, then add the AppImage to Steam with "Add a Non-Steam Game".

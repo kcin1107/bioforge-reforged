@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (preview, 2026-12-14)
+
+- Windows: the program in the zip is now `BioForge.exe` (it was `BioForgeSDL.exe`), so it's easy to find among the DLLs. The readme and the player guide say that nothing is installed or downloaded, to extract the zip before starting, what SmartScreen asks, and what Smart App Control does.
+- Windows: when the graphics card can't build High-Resolution Art (no DirectX 12), the message says so in plain words instead of showing the runtime's error.
+
 ## 0.2.0 (preview, 2026-12-13)
 
 - High-Resolution Art now uses Venomalia's HDcube v4Digital (model A) instead of v1, with the author's permission. It keeps fine dithering as grain and draws painted markings and edges more cleanly, but it repaints about a third of the pixels differently, so the art looks different. Art built by an earlier version is offered for building again, and only your art folder is touched.

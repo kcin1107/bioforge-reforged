@@ -118,7 +118,7 @@ The same session then builds the Windows zip players would get, and checks it. I
 native\package-windows.ps1 -Data "C:\path\to\Bioforge"   # the folder with BIOFORGE.EXE
 ```
 
-It builds a release `BioForgeSDL.exe` for the Windows subsystem (no console window) with the icon and version resource (`native\package\windows\BioForge.rc`, compiled with `rc.exe`), finds every DLL it needs by walking `dumpbin /dependents` (`SDL3.dll`, the Swift runtime and Foundation DLLs from the Swift install, the Visual C++ runtime from the Build Tools' redist folder; Windows' own DLLs are left out), checks the staged folder (the Windows GUI subsystem, the version information against `native\VERSION`, the icon, `README.txt`, `NOTICES.txt`, `VERSION` and `licenses\`), and writes `native\dist\BioForge-<commit>-windows-x64.zip`: one folder with those files, `README.txt`, `NOTICES.txt` and `licenses\`. It then unzips it into a fresh temp folder and runs the smoke test there with `PATH` cut down to Windows' own folders and a throwaway `%APPDATA%`, so a DLL missing from the zip fails here. It must print `smoke: level TITLE tick 900 camera NONE frame 50e055142d28b295` with exit code 0.
+It builds a release `BioForgeSDL.exe` (copied into the zip as `BioForge.exe`) for the Windows subsystem (no console window) with the icon and version resource (`native\package\windows\BioForge.rc`, compiled with `rc.exe`), finds every DLL it needs by walking `dumpbin /dependents` (`SDL3.dll`, the Swift runtime and Foundation DLLs from the Swift install, the Visual C++ runtime from the Build Tools' redist folder; Windows' own DLLs are left out), checks the staged folder (the Windows GUI subsystem, the version information against `native\VERSION`, the icon, `README.txt`, `NOTICES.txt`, `VERSION` and `licenses\`), and writes `native\dist\BioForge-<commit>-windows-x64.zip`: one folder with those files, `README.txt`, `NOTICES.txt` and `licenses\`. It then unzips it into a fresh temp folder and runs the smoke test there with `PATH` cut down to Windows' own folders and a throwaway `%APPDATA%`, so a DLL missing from the zip fails here. It must print `smoke: level TITLE tick 900 camera NONE frame 50e055142d28b295` with exit code 0.
 
 If something fails:
 - **rc.exe or dumpbin not found**: the shell is not the developer PowerShell (step above), or the Windows SDK component is missing from the Build Tools.
@@ -132,7 +132,7 @@ Report the DLL list, the zip's size, the smoke lines and every change made. Don'
 
 ### Then, for the person at the PC
 
-Copy the zip to a folder that has never had BioForge in it (or another PC without Swift or Visual Studio), unzip it and start `BioForgeSDL.exe` by double-click.
+Copy the zip to a folder that has never had BioForge in it (or another PC without Swift or Visual Studio), unzip it and start `BioForge.exe` (the zip's name for the `BioForgeSDL` product) by double-click.
 
 - No console window opens; Explorer and the taskbar show the BioForge icon; Properties > Details shows the description and version 0.1.
 - The program is not signed, so SmartScreen may say "Windows protected your PC": "More info", then "Run anyway". Note whether it appears. (Signing is optional and not done; it would need a code-signing certificate.)
@@ -163,7 +163,7 @@ Then the release notes (`gh release view v0.1.0 -R kcin1107/bioforge-reforged --
 `gh release edit v0.1.0 -R kcin1107/bioforge-reforged --notes-file notes.md`):
 
 - Replace the line "Windows: the zip follows once it has been tested on a real PC." with
-  "`BioForge-windows-x64.zip`: Windows 10 and 11, 64-bit. A preview: unzip it anywhere and start `BioForgeSDL.exe`. It is not
+  "`BioForge-windows-x64.zip`: Windows 10 and 11, 64-bit. A preview: extract it anywhere (Extract All) and start `BioForge.exe`. Nothing is installed. It is not
   signed, so SmartScreen asks once (More info, then Run anyway)."
 - In "Known issues", say what the hand checks found instead of "the Windows zip ... have not been tried by hand". Keep the rest.
 - Add one line saying the Windows zip was built later from commit `<the commit in the zip's VERSION file>`, with the same game code

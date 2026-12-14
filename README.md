@@ -27,7 +27,7 @@ Everything is on the [latest release](../../releases/latest) page.
 | Platform | File | Size | State |
 | --- | --- | --- | --- |
 | macOS 14 or later, Apple silicon and Intel | `BioForge-mac.zip` | 34 MB | Signed and notarized. Unzip, move to Applications, open. |
-| Windows 10 and 11, 64-bit | `BioForge-windows-x64.zip` | 105 MB | Preview. Not signed, so SmartScreen asks once: More info, then Run anyway. |
+| Windows 10 and 11, 64-bit | `BioForge-windows-x64.zip` | 105 MB | Preview. Extract All, start `BioForge.exe`. Nothing to install. Not signed, so SmartScreen asks once: More info, then Run anyway. |
 | Linux x86_64 and Steam Deck | `BioForge-x86_64.AppImage` | 24 MB | Preview. So far run only in containers. |
 | Linux ARM64 | `BioForge-aarch64.AppImage` | 23 MB | Preview. So far run only in containers. |
 
@@ -82,7 +82,7 @@ game's own palette. Subtitles get a darker box.
 
 ## Status
 
-Version 0.2.0 came out on 13 December 2026 as a preview (the first, 0.1.0, on 21 November). A scripted run plays the whole game to the ending on every build, but
+Version 0.2.1 came out on 14 December 2026 as a preview (the first, 0.1.0, on 21 November). A scripted run plays the whole game to the ending on every build, but
 nobody has finished it by hand yet. Medium and Hard carry every difficulty effect of the original, though only Easy has been
 played through. Game controllers have not been tried on real hardware, and the Windows and Linux builds are younger than the
 Mac app.

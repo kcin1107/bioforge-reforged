@@ -145,7 +145,9 @@ extension SDLShell {
         if let failure = s.failure {
             log.error("art", "\(b.scale)x build: \(failure)")
             playLog.note("art build \(b.scale)x failed: \(failure)")
-            Dialogs.box(L("The {0}x art couldn’t be built.", b.scale), failure, window: window)
+            // Failing before the first picture is the graphics card or its driver (no DirectX 12): say that, not the runtime's message.
+            let text = s.preparing ? L("This PC’s graphics card can’t build it: it needs a DirectX 12 graphics card with current drivers. The game plays on with the original art.") : failure
+            Dialogs.box(L("The {0}x art couldn’t be built.", b.scale), text, window: window)
         } else if !b.cancelled {
             playLog.note("art build \(b.scale)x finished")
         }

@@ -71,9 +71,14 @@ There is also a smaller app for Windows and Linux, `BioForgeSDL`. It plays the s
 
 ### Windows
 
-1. Unzip `BioForge-…-windows-x64.zip` anywhere, keeping all its files together, and start `BioForgeSDL.exe`.
-2. The program is not signed. Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway. To avoid the question, unblock the zip before you unzip it: right-click it, Properties, tick Unblock, OK. Windows then doesn't treat the unzipped files as downloaded.
-3. The first start asks for your BioForge folder, as on the Mac: pick the folder with `BIOFORGE.EXE` in it, or the top folder of the GOG installation. It is remembered.
+Nothing is installed: no installer, no administrator rights, no extra downloads. Everything the program needs is in the zip, and it only reads your game folder. Your saves and settings go to `%APPDATA%\BioForge`.
+
+1. Right-click the zip and choose Extract All, then open the extracted folder. Don't start the program from inside the zip: Windows then runs it without the files next to it, and it says a DLL was not found.
+2. Start `BioForge.exe` (the one with the BioForge icon).
+3. The program is not signed yet, so Windows SmartScreen may say "Windows protected your PC". That is expected for a small project without a paid certificate: choose More info, then Run anyway. Windows asks only once. To avoid the question, unblock the zip before you extract it: right-click it, Properties, tick Unblock, OK.
+4. The first start asks for your BioForge folder, as on the Mac: pick the folder with `BIOFORGE.EXE` in it, or the top folder of the GOG installation. It is remembered.
+
+Smart App Control: on some new Windows 11 PCs, Smart App Control blocks unsigned programs and has no Run anyway button. If Windows says Smart App Control blocked BioForge, the program can't run on that PC until it is signed. Smart App Control is in Windows Security > App & browser control; we don't ask you to turn it off.
 
 ### Linux
 

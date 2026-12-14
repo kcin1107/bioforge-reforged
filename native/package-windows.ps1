@@ -2,7 +2,7 @@
 # with SDL3 set up as there (native\ThirdParty\SDL3 or SDL3_DIR):
 #   native\package-windows.ps1 -Data C:\path\to\Bioforge      # the folder with BIOFORGE.EXE, for the smoke run only
 #   native\package-windows.ps1 -NoSmoke
-# Output: native\dist\BioForge-<commit>-windows-x64.zip (native\dist is ignored by git), one folder with BioForgeSDL.exe, SDL3.dll, the
+# Output: native\dist\BioForge-<commit>-windows-x64.zip (native\dist is ignored by git), one folder with BioForge.exe (the BioForgeSDL product, renamed for players), SDL3.dll, the
 # Swift runtime DLLs it needs (found by walking `dumpbin /dependents`), the Visual C++ runtime DLLs from the Build Tools' redist folder,
 # README.txt, NOTICES.txt and licenses\. No game data. The program is built for the Windows subsystem, so no console window opens.
 # Before zipping it checks the staged folder: the Windows GUI subsystem, the version information against native\VERSION, the icon, the files.
@@ -133,7 +133,7 @@ Write-Host "== $name.zip"
 $stage = Join-Path $dist $name
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory $stage | Out-Null
-Copy-Item $exe $stage
+Copy-Item $exe (Join-Path $stage 'BioForge.exe')         # the name players look for among the DLLs
 $bundle.Values | ForEach-Object { Copy-Item $_ $stage }
 Copy-Item (Join-Path $native 'package\README.txt'), (Join-Path $native 'package\NOTICES.txt') $stage
 Copy-Item -Recurse (Join-Path $native 'package\licenses') (Join-Path $stage 'licenses')
@@ -145,7 +145,7 @@ Set-Content (Join-Path $stage 'VERSION') $commit
 
 Write-Host '== package checks'
 # What the hand check of the zip looked for and a script can see: no console window, the version information, the icon, the files.
-$staged = Join-Path $stage 'BioForgeSDL.exe'
+$staged = Join-Path $stage 'BioForge.exe'
 $problems = @()
 if (-not ((dumpbin /nologo /headers $staged) -match 'subsystem \(Windows GUI\)')) { $problems += 'the exe is not built for the Windows subsystem (a console window would open)' }
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($staged)
@@ -194,7 +194,7 @@ function Invoke-Unzipped([hashtable]$settings) {
         $env:BIOFORGE_DATA = $Data
         foreach ($k in $settings.Keys) { [Environment]::SetEnvironmentVariable($k, $settings[$k]) }
         # .NET's Process, not Start-Process: it waits for a Windows-subsystem program and reports its exit code reliably with redirection.
-        $psi = [System.Diagnostics.ProcessStartInfo]::new((Join-Path $tmp "$name\BioForgeSDL.exe"))
+        $psi = [System.Diagnostics.ProcessStartInfo]::new((Join-Path $tmp "$name\BioForge.exe"))
         $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
         $psi.WorkingDirectory = $tmp
         $proc = [System.Diagnostics.Process]::Start($psi)
